@@ -21,4 +21,4 @@ id,slug,commit,module,test,source,flakesync_delay_failure_rate
 20,INRIA/spoon,bd9b16fc599fe6ed4c1c876ded15a611e4e4cc96,.,spoon.test.comment.CommentTest#testAddCommentsToSnippet,flakesync_1,6/6
 21,javadev/underscore-java,cd437058731dcce7ce0206857610b8c3842384e6,.,com.github.underscore.FunctionsTest#throttle,flakesync_1,8/8
 22,EsotericSoftware/kryonet,03a135e2039bd7eb20e436ad70539238563d15a4,.,com.esotericsoftware.kryonet.BufferTest#testManyLargeMessages,from_Samuel,8/8
-23,nlighten/tomcat_exporter,bc6a2d257a94b3603249e14b8bdb06e0e555f8be,.,nl.nlighten.prometheus.tomcat.TomcatServletMetricsFilterTest#testServletRequestMetrics,manual,
+23,nlighten/tomcat_exporter,bc6a2d257a94b3603249e14b8bdb06e0e555f8be,client,nl.nlighten.prometheus.tomcat.TomcatServletMetricsFilterTest#testServletRequestMetrics,manual,

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Plain reruns of ONE test (no code change). Same command + failure check as the professor's re-run_baseline.sh:
 #     mvn test -pl <module> -Dtest=<pkg.Class#method>      failure count = grep -ic -E 'Errors: 1|Failures: 1'
-# Differences: `-o` (offline) and only FAILING logs are kept.
-# Output (professor's layout):  $BASE/flakesync_artifacts_baseline_10k/<id>/logs/<id>-<test>-<run#>.txt   (failing runs only)
+# Differences: `-o` (offline). ALL run logs are kept (pass + fail), like the professor's setup.
+# Output (professor's layout):  $BASE/flakesync_artifacts_baseline_10k/<id>/logs/<id>-<test>-<run#>.txt   (every run)
 #                               $BASE/flakesync_artifacts_baseline_10k/<id>/results/Re-run-Baseline-Result.csv  (made by finalize.sh)
-# Usage: bash run_chunk.sh <id> <chunk> <runs_in_chunk>
+# Usage: bash run_chunk.sh <id> <chunk> <runs_in_chunk> [stride=runs_in_chunk]   (stride = runs per full chunk, for global run numbering)
 set -u
-id="$1"; chunk="$2"; R="$3"
+id="$1"; chunk="$2"; R="$3"; STRIDE="${4:-$R}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE="${FLAKE_BASE:-$SCRATCH/flakesync}"; EXTRA="${EXTRA_MVN:-}"
 line=$(awk -F, -v id="$id" 'NR>1 && $1==id {print; exit}' "$HERE/flakesync_23_tests.csv" | tr -d '\r')
@@ -19,14 +19,15 @@ CNT="$ART/results/.counts_chunk${chunk}"; : > "$CNT"
 WORK="${TMPDIR:-/tmp}/fs_${id}_${chunk}_$$"; cp -r "$BASE/src/$id" "$WORK" && cd "$WORK" || exit 1
 fails=0; noexec=0; broken=0; t0=$(date +%s.%N)
 for i in $(seq 1 "$R"); do
-  n=$(( chunk * R + i ))                       # global run number (1..10000)
+  n=$(( chunk * STRIDE + i ))                       # global run number (1..10000)
   log="$WORK/run.txt"
   timeout 900 mvn -o -B test -pl "$module" -Dtest="$test" $EXTRA > "$log" 2>&1
   rc=$?
   bug=$(grep -ic -E 'Errors: 1|Failures: 1' "$log")      # professor's criterion
   echo "$bug" >> "$CNT"
+  cp "$log" "$ART/logs/${id}-${test}-${n}.txt"                 # ALL logs are kept (pass + fail)
   if [ "$bug" -gt 0 ]; then
-    fails=$((fails+1)); cp "$log" "$ART/logs/${id}-${test}-${n}.txt"
+    fails=$((fails+1))
   elif grep -qE 'Tests run: 0,|No tests (were executed|matching)' "$log"; then noexec=$((noexec+1))
   elif [ $rc -ne 0 ] && ! grep -qE 'Tests run: [1-9]' "$log"; then      # build/timeout problem, NOT a test failure
     broken=$((broken+1)); [ $broken -le 5 ] && cp "$log" "$ART/broken_logs/chunk${chunk}_run${n}.txt"
