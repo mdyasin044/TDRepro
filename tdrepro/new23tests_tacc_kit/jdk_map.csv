@@ -1,0 +1,4 @@
+# id,jdk_home  (only tests that need a different JDK than the default JAVA_HOME)
+6,$WORK/tools/jdk11
+7,$WORK/tools/jdk11
+8,$WORK/tools/jdk11

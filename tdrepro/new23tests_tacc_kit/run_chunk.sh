@@ -10,6 +10,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE="${FLAKE_BASE:-$SCRATCH/flakesync}"; EXTRA="${EXTRA_MVN:-}"
 line=$(awk -F, -v id="$id" 'NR>1 && $1==id {print; exit}' "$HERE/flakesync_23_tests.csv" | tr -d '\r')
 IFS=, read -r _ slug sha module test _rest <<< "$line"
+jh=$(awk -F, -v id="$id" '$1==id{print $2}' "$HERE/jdk_map.csv" 2>/dev/null | tr -d '\r')
+if [ -n "$jh" ]; then jh=$(eval echo "$jh"); export JAVA_HOME="$jh"; export PATH="$jh/bin:$PATH"; fi   # per-test JDK
 OUT="$BASE/results/$id"; mkdir -p "$OUT/logs"
 WORK="${TMPDIR:-/tmp}/fs_${id}_${chunk}_$$"; cp -r "$BASE/src/$id" "$WORK" && cd "$WORK" || exit 1
 fails=0; noexec=0; broken=0; t0=$(date +%s)
