@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Plain reruns of ONE test, no code change -- same command and same failure check as the
-# professor's re-run_baseline.sh:
-#     mvn test -pl <module> -Dtest=<pkg.Class#method>      failure = grep -ic -E 'Errors: 1|Failures: 1'
-# Only difference: `-o` (offline, compute nodes have no internet) and only FAILING logs are kept.
+# Plain reruns of ONE test (no code change). Same command + failure check as the professor's re-run_baseline.sh:
+#     mvn test -pl <module> -Dtest=<pkg.Class#method>      failure count = grep -ic -E 'Errors: 1|Failures: 1'
+# Differences: `-o` (offline) and only FAILING logs are kept.
+# Output (professor's layout):  $BASE/flakesync_artifacts_baseline_10k/<id>/logs/<id>-<test>-<run#>.txt   (failing runs only)
+#                               $BASE/flakesync_artifacts_baseline_10k/<id>/results/Re-run-Baseline-Result.csv  (made by finalize.sh)
 # Usage: bash run_chunk.sh <id> <chunk> <runs_in_chunk>
 set -u
 id="$1"; chunk="$2"; R="$3"
@@ -12,20 +13,27 @@ line=$(awk -F, -v id="$id" 'NR>1 && $1==id {print; exit}' "$HERE/flakesync_23_te
 IFS=, read -r _ slug sha module test _rest <<< "$line"
 jh=$(awk -F, -v id="$id" '$1==id{print $2}' "$HERE/jdk_map.csv" 2>/dev/null | tr -d '\r')
 if [ -n "$jh" ]; then jh=$(eval echo "$jh"); export JAVA_HOME="$jh"; export PATH="$jh/bin:$PATH"; fi   # per-test JDK
-OUT="$BASE/results/$id"; mkdir -p "$OUT/logs"
+ART="$BASE/flakesync_artifacts_baseline_10k/$id"
+mkdir -p "$ART/logs" "$ART/results" "$ART/broken_logs"
+CNT="$ART/results/.counts_chunk${chunk}"; : > "$CNT"
 WORK="${TMPDIR:-/tmp}/fs_${id}_${chunk}_$$"; cp -r "$BASE/src/$id" "$WORK" && cd "$WORK" || exit 1
-fails=0; noexec=0; broken=0; t0=$(date +%s)
+fails=0; noexec=0; broken=0; t0=$(date +%s.%N)
 for i in $(seq 1 "$R"); do
+  n=$(( chunk * R + i ))                       # global run number (1..10000)
   log="$WORK/run.txt"
   timeout 900 mvn -o -B test -pl "$module" -Dtest="$test" $EXTRA > "$log" 2>&1
   rc=$?
-  if [ "$(grep -icE 'Errors: 1|Failures: 1' "$log")" -gt 0 ]; then       # professor's criterion
-    fails=$((fails+1)); cp "$log" "$OUT/logs/chunk${chunk}_run${i}.txt"
+  bug=$(grep -ic -E 'Errors: 1|Failures: 1' "$log")      # professor's criterion
+  echo "$bug" >> "$CNT"
+  if [ "$bug" -gt 0 ]; then
+    fails=$((fails+1)); cp "$log" "$ART/logs/${id}-${test}-${n}.txt"
   elif grep -qE 'Tests run: 0,|No tests (were executed|matching)' "$log"; then noexec=$((noexec+1))
-  elif [ $rc -ne 0 ] && ! grep -qE 'Tests run: [1-9]' "$log"; then        # build/timeout problem, NOT a test failure
-    broken=$((broken+1)); [ $broken -le 5 ] && cp "$log" "$OUT/logs/BROKEN_chunk${chunk}_run${i}.txt"
+  elif [ $rc -ne 0 ] && ! grep -qE 'Tests run: [1-9]' "$log"; then      # build/timeout problem, NOT a test failure
+    broken=$((broken+1)); [ $broken -le 5 ] && cp "$log" "$ART/broken_logs/chunk${chunk}_run${n}.txt"
   fi
-  [ $((i % 100)) -eq 0 ] && echo "$id,$chunk,$i,$fails,$noexec,$broken" > "$OUT/progress_chunk${chunk}.txt"
+  [ $((i % 100)) -eq 0 ] && echo "$id,$chunk,$i,$fails,$noexec,$broken" > "$ART/results/.progress_chunk${chunk}"
 done
-echo "$id,$slug,$test,$chunk,$R,$fails,$noexec,$broken,$(( $(date +%s)-t0 ))" >> "$OUT/summary_chunks.csv"
+secs=$(awk -v a="$(date +%s.%N)" -v b="$t0" 'BEGIN{printf "%.2f", a-b}')
+echo "$secs" > "$ART/results/.time_chunk${chunk}"
+echo "$id,$slug,$test,$chunk,$R,$fails,$noexec,$broken,$secs" >> "$ART/results/diagnostics.csv"
 rm -rf "$WORK"

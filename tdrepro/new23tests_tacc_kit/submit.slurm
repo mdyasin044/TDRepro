@@ -26,4 +26,5 @@ for c in $(seq 0 $((P-1))); do
   bash run_chunk.sh "$id" "$c" "$PER" &
 done
 wait
+bash finalize.sh "$id"
 echo "done id=$id"
