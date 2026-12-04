@@ -4,9 +4,9 @@
 # Differences: `-o` (offline). ALL run logs are kept (pass + fail), like the professor's setup.
 # Output (professor's layout):  $BASE/flakesync_artifacts_baseline_10k/<id>/logs/<id>-<test>-<run#>.txt   (every run)
 #                               $BASE/flakesync_artifacts_baseline_10k/<id>/results/Re-run-Baseline-Result.csv  (made by finalize.sh)
-# Usage: bash run_chunk.sh <id> <chunk> <runs_in_chunk> [stride=runs_in_chunk]   (stride = runs per full chunk, for global run numbering)
+# Usage: bash run_chunk.sh <id> <chunk> <runs_in_chunk> [stride=runs_in_chunk] [start=1]   (start>1 = resume: runs start..runs_in_chunk only)   (stride = runs per full chunk, for global run numbering)
 set -u
-id="$1"; chunk="$2"; R="$3"; STRIDE="${4:-$R}"
+id="$1"; chunk="$2"; R="$3"; STRIDE="${4:-$R}"; START="${5:-1}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE="${FLAKE_BASE:-$SCRATCH/flakesync}"; EXTRA="${EXTRA_MVN:-}"
 line=$(awk -F, -v id="$id" 'NR>1 && $1==id {print; exit}' "$HERE/flakesync_23_tests.csv" | tr -d '\r')
@@ -15,10 +15,10 @@ jh=$(awk -F, -v id="$id" '$1==id{print $2}' "$HERE/jdk_map.csv" 2>/dev/null | tr
 if [ -n "$jh" ]; then jh=$(eval echo "$jh"); export JAVA_HOME="$jh"; export PATH="$jh/bin:$PATH"; fi   # per-test JDK
 ART="$BASE/flakesync_artifacts_baseline_10k/$id"
 mkdir -p "$ART/logs" "$ART/results" "$ART/broken_logs"
-CNT="$ART/results/.counts_chunk${chunk}"; : > "$CNT"
+CNT="$ART/results/.counts_chunk${chunk}"; [ "$START" -le 1 ] && : > "$CNT"          # resume (START>1): keep the counts already recorded
 WORK="${TMPDIR:-/tmp}/fs_${id}_${chunk}_$$"; cp -r "$BASE/src/$id" "$WORK" && cd "$WORK" || exit 1
 fails=0; noexec=0; broken=0; t0=$(date +%s.%N)
-for i in $(seq 1 "$R"); do
+for i in $(seq "$START" "$R"); do
   n=$(( chunk * STRIDE + i ))                       # global run number (1..10000)
   log="$WORK/run.txt"
   timeout 900 mvn -o -B test -pl "$module" -Dtest="$test" $EXTRA > "$log" 2>&1
