@@ -12,8 +12,8 @@ bash docker_runner.sh ../data/all_tests_except_hbase.csv "except_hbase_spring_ac
 # Without Docker
 ```shell
 bash runAll.sh ../data/all_142_tests.csv Result/
-
-bash runAll.sh ../data/all_142_tests.csv Result/
+export OPENAI_API_KEY="YOUR_KEY_HERE"
+bash search_for_failure_reproducing.sh ../data/all_142_tests.csv "idoft"
 ```
 
 # Docker Run (TDRepro)
@@ -24,8 +24,6 @@ bash docker_runner_tdrepro.sh hbase_tests.csv "hbase"
 
 
 ```shell
-export OPENAI_API_KEY="YOUR_KEY_HERE"
-bash search_for_failure_reproducing.sh ../data/all_142_tests.csv "idoft"
 bash search_for_failure_reproducing.sh ../data/all_142_tests.csv "flakerake_new"
 ```
 
