@@ -13,7 +13,7 @@ bash docker_runner.sh ../data/all_tests_except_hbase.csv "except_hbase_spring_ac
 ```shell
 bash runAll.sh ../data/all_142_tests.csv Result/
 export OPENAI_API_KEY="YOUR_KEY_HERE"
-bash search_for_failure_reproducing.sh ../data/all_142_tests.csv "idoft"
+bash search_for_failure_reproducing.sh ../data/all_142_tests.csv
 ```
 
 # Docker Run (TDRepro)
