@@ -1,0 +1,23 @@
+tdrepro/projects/
+tdrepro/logs-to-reproduce-sequential-delay-injection/
+tdrepro/tmp-rq2-log*.csv
+*Zone.Identifier
+*.orig_yasin
+# (Yasin) local run artifacts - not for git
+tdrepro/projects/
+tdrepro/FlakeSync/
+tdrepro/FlakeSync
+tdrepro/backup_*/
+tdrepro/traces/
+tdrepro/conc_executed_methods/
+tdrepro/logs/
+tdrepro/metadata/
+tdrepro/Result/
+tdrepro/log_*
+tdrepro/output.csv
+tdrepro/logs-to-reproduce-sequential-delay-injection/
+tdrepro/tmp-rq2-log*.csv
+__pycache__/
+*.pyc
+*Zone.Identifier
+*.orig_yasin
