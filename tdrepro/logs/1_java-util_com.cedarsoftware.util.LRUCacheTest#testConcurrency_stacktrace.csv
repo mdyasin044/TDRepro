@@ -1,0 +1,8 @@
+Failure
+"[ERROR] com.cedarsoftware.util.LRUCacheTest.testConcurrency -- Time elapsed: 60.05 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+	... (6 test-framework frames trimmed)
+	at com.cedarsoftware.util.LRUCacheTest.testConcurrency(LRUCacheTest.java:159)
+	... (1 test-framework frames trimmed)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)
+	at java.util.ArrayList.forEach(ArrayList.java:1259)"

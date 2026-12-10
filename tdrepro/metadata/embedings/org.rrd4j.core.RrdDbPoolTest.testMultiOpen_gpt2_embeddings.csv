@@ -1,0 +1,344 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+org.rrd4j.core.RrdFileBackendFactory,getCanonicalUri,(Ljava/net/URI;)Ljava/net/URI;,5,7,71.4%,"@Override
+    public URI getCanonicalUri(URI uri) {
+        // Resolve only parent, to avoid failing if the file is missing
+        Path file;
+        try {
+            if (uri.isOpaque() || uri.getScheme() == null) {
+                file = Paths.get(uri.getSchemeSpecificPart());
+            } else {
+                file = Paths.get(uri);
+            }
+            Path parent = file.getParent().toRealPath();
+            return parent.resolve(file.getFileName()).toUri();
+        } catch (IOError | IOException e) {
+            throw new IllegalArgumentException(""can't get canonical URI from "" + uri + "": "" + e, e);
+        }
+    }",41-56,0.9907274,0.9938483,0.9938483
+org.rrd4j.core.RrdDbPool,getCanonicalUriUsage,(Ljava/net/URI;)I,4,7,57.1%,"private int getCanonicalUriUsage(URI uri) {
+        RrdEntry ref = null;
+        try {
+            ref = getEntry(uri, false);
+            return Optional.ofNullable(ref).map(e -> e.count).orElse(0);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(""getOpenCount interrupted"", e);
+        } finally {
+            passNext(ACTION.SWAP, ref);
+        }
+    }",660-671,0.9891143,0.99143463,0.99143463
+org.rrd4j.core.RrdDbPool,release,(Lorg/rrd4j/core/RrdDb;)V,16,25,64.0%,"@Deprecated
+    public void release(RrdDb rrdDb) throws IOException {
+        // null pointer should not kill the thread, just ignore it
+        // They can happens in case of failures or interruptions at wrong place
+        if (rrdDb == null) {
+            return;
+        }
+        URI dburi = rrdDb.getCanonicalUri();
+        RrdEntry ref = null;
+        try {
+            ref = getEntry(dburi, false);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(""Release interrupted for "" + rrdDb.getPath(), e);
+        }
+        if (ref == null) {
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], not using pool for it"");
+        }
+        if (ref.rrdDb == null) {
+            passNext(ACTION.DROP, ref);
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], pool corruption"");
+        }
+        if (ref.count <= 0) {
+            passNext(ACTION.DROP, ref);
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], the file was never requested"");
+        }
+        if (--ref.count == 0) {
+            try {
+                ref.rrdDb.internalClose();
+                ref.rrdDb = null;
+            } finally {
+                passNext(ACTION.DROP, ref);
+                //If someone is waiting for an empty entry, signal it
+                ref.waitempty.countDown();
+            }
+        } else {
+            passNext(ACTION.SWAP, ref);
+        }
+    }",292-330,0.998615,0.99009526,0.99009526
+org.rrd4j.core.RrdBackend,rrdClose,()V,4,4,100.0%,"protected void rrdClose() throws IOException {
+        try {
+            close();
+        } finally {
+            if (ref != null) {
+                ref.clear();
+            }
+        }
+    }",167-175,0.99500906,0.98995745,0.98995745
+org.rrd4j.core.RrdFileBackendFactory,getUri,(Ljava/lang/String;)Ljava/net/URI;,1,3,33.3%,"@Override
+    public URI getUri(String path) {
+        try {
+            return Paths.get(path).normalize().toUri();
+        } catch (IOError e) {
+            throw new IllegalArgumentException(""can't get URI from path "" + path + "": "" + e, e);
+        }
+    }",58-65,0.9789571,0.989283,0.989283
+org.rrd4j.core.RrdBackendFactory,getDefaultFactory,()Lorg/rrd4j/core/RrdBackendFactory;,3,3,100.0%,"public static synchronized RrdBackendFactory getDefaultFactory() {
+        if (!activeFactories.isEmpty()) {
+            return activeFactories.get(0);
+        } else {
+            return Registry.defaultFactory;
+        }
+    }",180-186,0.99398816,0.9890733,0.9890733
+org.rrd4j.core.RrdDbPool,passNext,(Lorg/rrd4j/core/RrdDbPool$ACTION;Lorg/rrd4j/core/RrdDbPool$RrdEntry;)V,13,20,65.0%,"private void passNext(ACTION a, RrdEntry e) {
+        if (e == null) {
+            return;
+        }
+        RrdEntry o = null;
+        switch (a) {
+        case SWAP:
+            o = pool.put(e.uri, e);
+            break;
+        case DROP:
+            o = pool.remove(e.uri);
+            usage.release();
+            assert o == null || o.placeholder;
+            if (waitFull.get()) {
+                try {
+                    usageWLock.lockInterruptibly();
+                    fullCondition.signalAll();
+                } catch (InterruptedException e1) {
+                    // Lost slot available notification
+                    Thread.currentThread().interrupt();
+                } finally {
+                    if (usageWLock.isHeldByCurrentThread()) {
+                        usageWLock.unlock();
+                    }
+                }
+            }
+            break;
+        }
+        assert o != e : String.format(""Same entry, action=%s, entry=%s\n"", a, e);
+        assert o == null || ((e.placeholder && ! o.placeholder) || (o.placeholder && ! e.placeholder)) : String.format(""Inconsistent entry, action=%s, in=%s out=%s\n"", a, e, o);
+        //task finished, waiting on a place holder can go on
+        e.lock.unlock();
+    }",249-281,0.9979059,0.986921,0.986921
+org.rrd4j.core.RrdBackendFactory,buildGenericUri,(Ljava/lang/String;)Ljava/net/URI;,11,17,64.7%,"public static URI buildGenericUri(String rrdpath) {
+        Matcher urimatcher = URIPATTERN.matcher(rrdpath);
+        if (urimatcher.matches()) {
+            String scheme = urimatcher.group(""scheme"");
+            String authority = urimatcher.group(""authority"");
+            String path = urimatcher.group(""path"");
+            String query = urimatcher.group(""query"");
+            String fragment = urimatcher.group(""fragment"");
+            try {
+                // If scheme is a single letter, it's not a scheme, but a windows path
+                if (scheme != null && scheme.length() == 1) {
+                    return new File(rrdpath).toURI();
+                }
+                // A scheme and a not absolute path, it's an opaque URI
+                if (scheme != null && path.charAt(0) != '/') {
+                    return new URI(scheme, path, query);
+                }
+                // A relative file was given, ensure that it's OK if it was on a non-unix plateform
+                if (File.separatorChar != '/' && scheme == null) {
+                    path = path.replace(File.separatorChar, '/');
+                }
+                return new URI(scheme, authority, path, query, fragment);
+            } catch (URISyntaxException ex) {
+                throw new IllegalArgumentException(ex.getMessage(), ex);
+            }
+        }
+        throw new IllegalArgumentException(""Not an URI pattern"");
+    }",281-308,0.9986644,0.9858922,0.9858922
+org.rrd4j.core.RrdDb$Builder,buildUri,(Ljava/lang/String;Ljava/net/URI;Lorg/rrd4j/core/RrdBackendFactory;)Ljava/net/URI;,3,5,60.0%,"private static URI buildUri(String rrdPath, URI rrdUri, RrdBackendFactory factory) {
+            if (rrdUri != null) {
+                return rrdUri;
+            } else if (factory == null) {
+                return RrdBackendFactory.buildGenericUri(rrdPath);
+            } else {
+                return factory.getCanonicalUri(RrdBackendFactory.buildGenericUri(rrdPath));
+            }
+        }",285-293,0.9977806,0.98561394,0.98561394
+org.rrd4j.core.RrdDb$Builder,build,()Lorg/rrd4j/core/RrdDb;,13,20,65.0%,"public RrdDb build() throws IOException {
+            if (rrdDef != null) {
+                factory = checkFactory(rrdDef.getUri(), factory);
+                if (usePool) {
+                    return resolvePool(pool).requestRrdDb(rrdDef, factory);
+                } else {
+                    return new RrdDb(rrdDef, factory, pool);
+                }
+            } else if (path != null || uri != null) {
+                URI rrdUri = buildUri(path, uri, factory);
+                factory = checkFactory(rrdUri, factory);
+                rrdUri = factory.getCanonicalUri(rrdUri);
+                if (!factory.canStore(rrdUri)) {
+                    throw new IllegalArgumentException(""Given a factory incompatible with the URI"");
+                }
+                if (importer == null && externalPath == null) {
+                    if (usePool) {
+                        return resolvePool(pool).requestRrdDb(rrdUri, factory);
+                    } else {
+                        return new RrdDb(null, rrdUri, readOnly, factory, pool);
+                    }
+                } else {
+                    try (DataImporter rrdImporter = resoleImporter(externalPath, importer)) {
+                        if (usePool) {
+                            return resolvePool(pool).requestRrdDb(rrdUri, factory, importer);
+                        } else {
+                            return new RrdDb(null, rrdUri, null, rrdImporter, factory, pool);
+                        }
+                    }
+                }
+            } else {
+                throw new IllegalArgumentException(""Incomplete builder definition"");
+            }
+        }",75-108,0.9987914,0.9838762,0.9838762
+org.rrd4j.core.RrdDb$Builder,checkFactory,(Ljava/net/URI;Lorg/rrd4j/core/RrdBackendFactory;)Lorg/rrd4j/core/RrdBackendFactory;,2,3,66.7%,"private static RrdBackendFactory checkFactory(URI uri, RrdBackendFactory factory) {
+            if (factory == null) {
+                return RrdBackendFactory.findFactory(uri);
+            } else {
+                return factory;
+            }
+        }",277-283,0.9982151,0.981483,0.981483
+org.rrd4j.core.RrdDbPool,getEntry,(Ljava/net/URI;Z)Lorg/rrd4j/core/RrdDbPool$RrdEntry;,9,29,31.0%,"private RrdEntry getEntry(URI uri, boolean cancreate) throws InterruptedException {
+        RrdEntry ref = null;
+        try {
+            CompletableFuture<RrdEntry> holder = new CompletableFuture<>();
+            do {
+                try {
+                    ref = pool.compute(uri, (u, e) -> {
+                        try {
+                            if (e == null) {
+                                if (cancreate) {
+                                    usageRLock.lockInterruptibly();
+                                    try {
+                                        if (! usage.tryAcquire()) {
+                                            throw new PoolFullException();
+                                        } else {
+                                            RrdEntry r = new RrdEntry(u);
+                                            holder.complete(r);
+                                            r.lock.lock();
+                                            return new RrdEntry(r);
+                                        }
+                                    } finally {
+                                        usageRLock.unlock();
+                                    }
+                                } else {
+                                    throw new IllegalStateException(""Unknown URI in pool: "" + u);
+                                }
+                            } else {
+                                if (e.placeholder) {
+                                    return e;
+                                } else {
+                                    e.lock.lock();
+                                    holder.complete(e);
+                                    return new RrdEntry(e);
+                                }
+                            }
+                        } catch (InterruptedException ex) {
+                            holder.completeExceptionally(ex);
+                            return null;
+                        }
+                    });
+                } catch (PoolFullException e) {
+                    ref = null;
+                    try {
+                        usageWLock.lockInterruptibly();
+                        waitFull.set(true);
+                        fullCondition.await();
+                    } catch (InterruptedException ex) {
+                        holder.completeExceptionally(ex);
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        if (usageWLock.isHeldByCurrentThread()) {
+                            waitFull.set(false);
+                            usageWLock.unlock();
+                        }
+                    }
+                }
+                if (ref != null && !holder.isDone()) {
+                    // Wait for a signal from the active entry, it's available
+                    ref.lock.lockInterruptibly();
+                    ref.lock.unlock();
+                }
+            } while (! holder.isDone());
+            return holder.get();
+        } catch (ExecutionException e) {
+            InterruptedException ex = (InterruptedException) e.getCause();
+            Thread.currentThread().interrupt();
+            throw ex;
+        } catch (InterruptedException | RuntimeException e) {
+            // Oups we were interrupted, put everything back and go away
+            passNext(ACTION.SWAP, ref);
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw e;
+        }
+    }",168-243,0.9973807,0.9814473,0.9814473
+org.rrd4j.core.RrdFileBackendFactory,canStore,(Ljava/net/URI;)Z,3,5,60.0%,"@Override
+    public boolean canStore(URI uri) {
+        if ((uri.isOpaque() || uri.isAbsolute()) && ! ""file"".equals(uri.getScheme())) {
+            return false;
+        } else if (uri.getAuthority() != null || uri.getFragment() != null || uri.getQuery() != null) {
+            return false;
+        } else {
+            return true;
+        }
+    }",30-39,0.99098307,0.9760334,0.9760334
+org.rrd4j.core.RrdBackendFactory$ClosingReference,clear,()V,5,6,83.3%,"@Override
+        public void clear() {
+            try {
+                backend.close();
+            } catch (IOException e) {
+            }
+            backend = null;
+            super.clear();
+        }",317-325,0.992841,0.9692487,0.9692487
+org.rrd4j.core.RrdDbPool,getOpenCount,(Ljava/net/URI;)I,1,1,100.0%,"public int getOpenCount(RrdDb rrdDb) throws IOException {
+        return getCanonicalUriUsage(rrdDb.getCanonicalUri());
+    }",631-633,0.9379538,0.9689987,0.9689987
+org.rrd4j.core.RrdDb$Builder,setPool,(Lorg/rrd4j/core/RrdDbPool;)Lorg/rrd4j/core/RrdDb$Builder;,3,3,100.0%,"public Builder setPool(RrdDbPool pool) {
+            this.pool = pool;
+            this.usePool = pool != null;
+            return this;
+        }",206-210,0.9676552,0.9682585,0.9682585
+org.rrd4j.core.RrdDb$Builder,setPath,(Ljava/lang/String;)Lorg/rrd4j/core/RrdDb$Builder;,4,4,100.0%,"public Builder setPath(String path) {
+            this.rrdDef = null;
+            this.path = path;
+            this.uri = null;
+            return this;
+        }",142-147,0.98860663,0.9603321,0.9603321
+org.rrd4j.core.RrdBackend,getUri,()Ljava/net/URI;,1,1,100.0%,"public URI getUri() {
+        return factory.getUri(path);
+    }",114-116,0.9064784,0.94102174,0.94102174
+org.rrd4j.core.RrdRandomAccessFileBackend,getCanonicalPath,()Ljava/lang/String;,1,1,100.0%,"@Override
+    public String getCanonicalPath() throws IOException {
+        return Paths.get(getPath()).toAbsolutePath().normalize().toString();
+    }",65-68,0.88948625,0.93141985,0.93141985
+org.rrd4j.core.RrdDbPool,checkFactory,(Ljava/net/URI;)Lorg/rrd4j/core/RrdBackendFactory;,1,1,100.0%,"private RrdBackendFactory checkFactory(URI uri) {
+        return defaultFactory.canStore(uri) ? defaultFactory : RrdBackendFactory.findFactory(uri);
+    }",695-697,0.8886808,0.92933613,0.92933613
+org.rrd4j.core.RrdDbPool,requestRrdDb,(Ljava/net/URI;Lorg/rrd4j/core/RrdBackendFactory;)Lorg/rrd4j/core/RrdDb;,7,15,46.7%,"public RrdDb requestRrdDb(String path) throws IOException {
+        return requestRrdDb(defaultFactory.getUri(path), defaultFactory);
+    }",348-350,0.86186314,0.90537953,0.90537953
+org.rrd4j.core.RrdRandomAccessFileBackend,close,()V,2,2,100.0%,"protected void close() throws IOException {
+        rafile.close();
+    }",35-37,0.8439188,0.8830088,0.8830088
+org.rrd4j.core.RrdDbPool,getOpenFileCount,()I,1,1,100.0%,"public int getOpenFileCount() {
+        return pool.size();
+    }",136-138,0.8422021,0.8764182,0.8764182
+org.rrd4j.core.RrdBackend,getFactory,()Lorg/rrd4j/core/RrdBackendFactory;,1,1,100.0%,"public RrdBackendFactory getFactory() {
+        return factory;
+    }",96-98,0.83365476,0.87405807,0.87405807
+org.rrd4j.core.RrdBackend,getPath,()Ljava/lang/String;,1,1,100.0%,"public String getPath() {
+        return path;
+    }",105-107,0.68014973,0.68570906,0.68570906
+org.rrd4j.core.RrdDb$Builder,resolvePool,(Lorg/rrd4j/core/RrdDbPool;)Lorg/rrd4j/core/RrdDbPool;,1,1,100.0%,"private static RrdDbPool resolvePool(RrdDbPool pool) {
+            return pool != null ? pool : RrdDbPool.getInstance();
+        }",311-313,0.6040338,0.62758034,0.62758034
+org.rrd4j.core.RrdDb$Builder,usePool,()Lorg/rrd4j/core/RrdDb$Builder;,2,2,100.0%,"public Builder usePool() {
+            this.usePool = true;
+            return this;
+        }",195-198,-0.8750993,-0.9159779,-0.9159779

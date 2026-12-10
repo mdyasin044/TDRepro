@@ -1,0 +1,292 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+net.sf.marineapi.nmea.sentence.Checksum,index,(Ljava/lang/String;)I,2,2,100.0%,"public static int index(String nmea) {
+		return nmea.indexOf(Sentence.CHECKSUM_DELIMITER) > 0 ?
+			nmea.indexOf(Sentence.CHECKSUM_DELIMITER) : nmea.length();
+	}",79-82,0.99331445,0.9973854,0.9973854
+net.sf.marineapi.nmea.sentence.SentenceValidator,isSentence,(Ljava/lang/String;)Z,4,5,80.0%,"public static boolean isSentence(String nmea) {
+
+		if (nmea == null || """".equals(nmea)) {
+			return false;
+		}
+
+		if (Checksum.index(nmea) == nmea.length()) {
+			return reNoChecksum.matcher(nmea).matches();
+		}
+
+		return reChecksum.matcher(nmea).matches();
+	}",65-76,0.996484,0.9971137,0.9971137
+net.sf.marineapi.nmea.io.SentenceReader,getSentenceListeners,()Ljava/util/List;,5,5,100.0%,"List<SentenceListener> getSentenceListeners() {
+		Set<SentenceListener> all = new HashSet<SentenceListener>();
+		for (List<SentenceListener> sl : listeners.values()) {
+			all.addAll(sl);
+		}
+		return new ArrayList<SentenceListener>(all);
+	}",238-244,0.9920013,0.9922542,0.9922542
+net.sf.marineapi.nmea.io.SentenceReader,fireSentenceEvent,(Lnet/sf/marineapi/nmea/sentence/Sentence;)V,12,14,85.7%,"void fireSentenceEvent(Sentence sentence) {
+
+		String type = sentence.getSentenceId();
+		Set<SentenceListener> targets = new HashSet<SentenceListener>();
+
+		if (listeners.containsKey(type)) {
+			targets.addAll(listeners.get(type));
+		}
+		if (listeners.containsKey(DISPATCH_ALL)) {
+			targets.addAll(listeners.get(DISPATCH_ALL));
+		}
+
+		for (SentenceListener listener : targets) {
+			try {
+				SentenceEvent se = new SentenceEvent(this, sentence);
+				listener.sentenceRead(se);
+			} catch (Exception e) {
+				LOGGER.log(Level.WARNING, LOG_MSG, e);
+			}
+		}
+	}",192-212,0.99747616,0.9921322,0.9921322
+net.sf.marineapi.nmea.parser.SentenceFactory,createParser,(Ljava/lang/String;)Lnet/sf/marineapi/nmea/sentence/Sentence;,2,2,100.0%,"public Sentence createParser(String nmea) {
+		String sid = SentenceId.parseStr(nmea);
+		return createParserImpl(sid, nmea);
+	}",99-102,0.99207807,0.99200666,0.99200666
+net.sf.marineapi.nmea.sentence.SentenceValidator,isValid,(Ljava/lang/String;)Z,8,9,88.9%,"public static boolean isValid(String nmea) {
+
+		boolean isValid = false;
+
+		if (SentenceValidator.isSentence(nmea)) {
+			int i = nmea.indexOf(Sentence.CHECKSUM_DELIMITER);
+			if (i > 0) {
+				String sum = nmea.substring(++i, nmea.length());
+				isValid = sum.equals(Checksum.calculate(nmea));
+			} else {
+				// no checksum
+				isValid = true;
+			}
+		}
+
+		return isValid;
+	}",87-103,0.99587405,0.9892856,0.9892856
+net.sf.marineapi.nmea.sentence.Checksum,calculate,(Ljava/lang/String;)Ljava/lang/String;,1,1,100.0%,"public static String calculate(String nmea) {
+		return xor(nmea.substring(1, index(nmea)));
+	}",53-55,0.9912368,0.9890153,0.9890153
+net.sf.marineapi.nmea.parser.SentenceFactory,registerParser,(Ljava/util/Map;Ljava/lang/String;Ljava/lang/Class;)V,5,11,45.5%,"public void registerParser(String type,
+		Class<? extends SentenceParser> parser) {
+		registerParser(parsers, type, parser);
+	}",177-180,0.9897337,0.9880045,0.9880045
+net.sf.marineapi.nmea.parser.SentenceFactory,hasParser,(Ljava/lang/String;)Z,1,1,100.0%,"public boolean hasParser(String type) {
+		return parsers.containsKey(type);
+	}",150-152,0.9913954,0.987597,0.987597
+net.sf.marineapi.nmea.sentence.TalkerId,parse,(Ljava/lang/String;)Lnet/sf/marineapi/nmea/sentence/TalkerId;,5,7,71.4%,"public static TalkerId parse(String nmea) {
+
+		if (!SentenceValidator.isSentence(nmea)) {
+			throw new IllegalArgumentException(""String is not a sentence"");
+		}
+
+		String tid = """";
+		if (nmea.startsWith(""$P"")) {
+			tid = ""P"";
+		} else {
+			tid = nmea.substring(1, 3);
+		}
+		return TalkerId.valueOf(tid);
+	}",209-222,0.9940338,0.9874559,0.9874559
+net.sf.marineapi.nmea.parser.SentenceFactory,createParserImpl,(Ljava/lang/String;Ljava/lang/Object;)Lnet/sf/marineapi/nmea/sentence/Sentence;,8,20,40.0%,"private Sentence createParserImpl(String sid, Object param) {
+
+		if (!hasParser(sid)) {
+			String msg = String.format(""Parser for type '%s' not found"", sid);
+			throw new UnsupportedSentenceException(msg);
+		}
+
+		Sentence parser = null;
+		Class<?> klass = param.getClass();
+
+		try {
+			Class<? extends SentenceParser> c = parsers.get(sid);
+			Constructor<? extends SentenceParser> co = c.getConstructor(klass);
+			parser = co.newInstance(param);
+		} catch (NoSuchMethodException e) {
+			String name = klass.getName();
+			String msg = ""Constructor with %s parameter not found"";
+			throw new IllegalStateException(String.format(msg, name), e);
+		} catch (InstantiationException e) {
+			throw new IllegalStateException(""Unable to instantiate parser"", e);
+		} catch (IllegalAccessException e) {
+			throw new IllegalStateException(""Unable to access parser"", e);
+		} catch (InvocationTargetException e) {
+			throw new IllegalStateException(
+				""Unable to invoke parser constructor"", e);
+		}
+
+		return parser;
+	}",239-267,0.99301815,0.9863185,0.9863185
+net.sf.marineapi.nmea.io.AbstractDataReader,isRunning,()Z,1,1,100.0%,"public boolean isRunning() {
+		return isRunning;
+	}",65-67,0.98904526,0.98611325,0.98611325
+net.sf.marineapi.nmea.io.SentenceReader,getPauseTimeout,()I,1,1,100.0%,"public int getPauseTimeout() {
+		return this.pauseTimeout;
+	}",229-231,0.98696584,0.9823523,0.9823523
+net.sf.marineapi.nmea.parser.SentenceFactory,getInstance,()Lnet/sf/marineapi/nmea/parser/SentenceFactory;,1,1,100.0%,"public static SentenceFactory getInstance() {
+		return INSTANCE;
+	}",274-276,0.9846719,0.9817123,0.9817123
+net.sf.marineapi.nmea.parser.SentenceParser,getSentenceId,()Ljava/lang/String;,1,1,100.0%,"public final String getSentenceId() {
+		return sentenceId;
+	}",242-244,0.9858757,0.9815286,0.9815286
+net.sf.marineapi.nmea.io.SentenceReader,stop,()V,3,3,100.0%,"public void stop() {
+		if (reader != null && reader.isRunning()) {
+			reader.stop();
+		}
+	}",367-371,0.98911405,0.9807336,0.9807336
+net.sf.marineapi.nmea.io.AbstractDataReader,stop,()V,2,2,100.0%,"public void stop() {
+		isRunning = false;
+	}",118-120,0.984787,0.9800357,0.9800357
+net.sf.marineapi.nmea.io.ActivityMonitor,reset,()V,2,2,100.0%,"public void reset() {
+		lastUpdated = -1;
+	}",41-43,0.98438025,0.97801477,0.97801477
+net.sf.marineapi.nmea.io.DefaultDataReader,read,()Ljava/lang/String;,1,1,100.0%,"@Override
+	public String read() throws Exception {
+		return input.ready() ? input.readLine() : null;
+	}",53-56,0.9854274,0.97793734,0.97793734
+net.sf.marineapi.nmea.io.AbstractDataReader,run,()V,17,23,73.9%,"public void run() {
+
+		ActivityMonitor monitor = new ActivityMonitor(parent);
+		SentenceFactory factory = SentenceFactory.getInstance();
+
+		while (isRunning) {
+			try {
+				String data = read();
+				if (data == null) {
+					Thread.sleep(SLEEP_TIME);
+				} else if (SentenceValidator.isValid(data)) {
+					monitor.refresh();
+					Sentence s = factory.createParser(data);
+					parent.fireSentenceEvent(s);
+				} else if (!SentenceValidator.isSentence(data)) {
+					parent.fireDataEvent(data);
+				}
+			} catch (UnsupportedSentenceException use) {
+				LOGGER.warning(use.getMessage());
+			} catch (Exception e) {
+				parent.handleException(""Data read failed"", e);
+				try {
+					Thread.sleep(SLEEP_TIME);
+				} catch (InterruptedException interruptException) {}
+			} finally {
+				monitor.tick();
+			}
+		}
+		monitor.reset();
+		parent.fireReadingStopped();
+	}",81-111,0.9918061,0.9770335,0.9770335
+net.sf.marineapi.nmea.io.ActivityMonitor,refresh,()V,4,4,100.0%,"public void refresh() {
+		if (lastUpdated < 0) {
+			parent.fireReadingStarted();
+		}
+		this.lastUpdated = System.currentTimeMillis();
+	}",49-54,0.98579884,0.97514105,0.97514105
+net.sf.marineapi.nmea.io.ActivityMonitor,tick,()V,5,7,71.4%,"public void tick() {
+		if (lastUpdated > 0) {
+			long elapsed = System.currentTimeMillis() - lastUpdated;
+			int timeout = parent.getPauseTimeout();
+			if (elapsed >= timeout) {
+				parent.fireReadingPaused();
+				reset();
+			}
+		}
+	}",59-68,0.9836083,0.9719428,0.9719428
+net.sf.marineapi.nmea.sentence.Checksum,xor,(Ljava/lang/String;)Ljava/lang/String;,4,4,100.0%,"public static String xor(String str) {
+		int sum = 0;
+		for (int i = 0; i < str.length(); i++) {
+			sum ^= (byte) str.charAt(i);
+		}
+		return String.format(""%02X"", sum);
+	}",64-70,0.9831414,0.97167516,0.97167516
+net.sf.marineapi.nmea.io.SentenceReader,fireReadingStopped,()V,5,7,71.4%,"void fireReadingStopped() {
+		for (SentenceListener listener : getSentenceListeners()) {
+			try {
+				listener.readingStopped();
+			} catch (Exception e) {
+				LOGGER.log(Level.WARNING, LOG_MSG, e);
+			}
+		}
+	}",177-185,0.9826904,0.9697421,0.9697421
+net.sf.marineapi.nmea.io.SentenceReader,fireReadingStarted,()V,5,7,71.4%,"void fireReadingStarted() {
+		for (SentenceListener listener : getSentenceListeners()) {
+			try {
+				listener.readingStarted();
+			} catch (Exception e) {
+				LOGGER.log(Level.WARNING, LOG_MSG, e);
+			}
+		}
+	}",164-172,0.9803191,0.9663816,0.9663816
+net.sf.marineapi.nmea.io.SentenceReader,fireDataEvent,(Ljava/lang/String;)V,3,5,60.0%,"void fireDataEvent(String data) {
+		try {
+			if(dataListener != null) {
+				dataListener.dataRead(data);
+			}
+		} catch (Exception e) {
+			
+		}
+	}",137-145,0.980599,0.96637726,0.96637726
+net.sf.marineapi.nmea.parser.SentenceFactory,reset,()V,50,50,100.0%,"public void reset() {
+		Map<String, Class<? extends SentenceParser>> tempParsers = new ConcurrentHashMap<>();
+		registerParser(tempParsers, ""APB"", APBParser.class);
+		registerParser(tempParsers, ""ALK"", STALKParser.class);
+		registerParser(tempParsers, ""BOD"", BODParser.class);
+		registerParser(tempParsers, ""CUR"", CURParser.class);
+		registerParser(tempParsers, ""DBT"", DBTParser.class);
+		registerParser(tempParsers, ""DPT"", DPTParser.class);
+		registerParser(tempParsers, ""DTM"", DTMParser.class);
+		registerParser(tempParsers, ""GBS"", GBSParser.class);
+		registerParser(tempParsers, ""GGA"", GGAParser.class);
+		registerParser(tempParsers, ""GLL"", GLLParser.class);
+		registerParser(tempParsers, ""GNS"", GNSParser.class);
+		registerParser(tempParsers, ""GSA"", GSAParser.class);
+		registerParser(tempParsers, ""GST"", GSTParser.class);
+		registerParser(tempParsers, ""GSV"", GSVParser.class);
+		registerParser(tempParsers, ""HDG"", HDGParser.class);
+		registerParser(tempParsers, ""HDM"", HDMParser.class);
+		registerParser(tempParsers, ""HDT"", HDTParser.class);
+		registerParser(tempParsers, ""HTC"", HTCParser.class);
+		registerParser(tempParsers, ""HTD"", HTDParser.class);
+		registerParser(tempParsers, ""MHU"", MHUParser.class);
+		registerParser(tempParsers, ""MMB"", MMBParser.class);
+		registerParser(tempParsers, ""MTA"", MTAParser.class);
+		registerParser(tempParsers, ""MTW"", MTWParser.class);
+		registerParser(tempParsers, ""MWV"", MWVParser.class);
+		registerParser(tempParsers, ""RMB"", RMBParser.class);
+		registerParser(tempParsers, ""RMC"", RMCParser.class);
+		registerParser(tempParsers, ""RPM"", RPMParser.class);
+		registerParser(tempParsers, ""ROT"", ROTParser.class);
+		registerParser(tempParsers, ""RTE"", RTEParser.class);
+		registerParser(tempParsers, ""RSA"", RSAParser.class);
+		registerParser(tempParsers, ""TTM"", TTMParser.class);
+		registerParser(tempParsers, ""TXT"", TXTParser.class);
+		registerParser(tempParsers, ""VBW"", VBWParser.class);
+		registerParser(tempParsers, ""VDM"", VDMParser.class);
+		registerParser(tempParsers, ""VDO"", VDOParser.class);
+		registerParser(tempParsers, ""VDR"", VDRParser.class);
+		registerParser(tempParsers, ""VHW"", VHWParser.class);
+		registerParser(tempParsers, ""VLW"", VLWParser.class);
+		registerParser(tempParsers, ""VTG"", VTGParser.class);
+		registerParser(tempParsers, ""VWR"", VWRParser.class);
+		registerParser(tempParsers, ""VWT"", VWTParser.class);
+		registerParser(tempParsers, ""WPL"", WPLParser.class);
+		registerParser(tempParsers, ""XTE"", XTEParser.class);
+		registerParser(tempParsers, ""XDR"", XDRParser.class);
+		registerParser(tempParsers, ""ZDA"", ZDAParser.class);
+		registerParser(tempParsers, ""MDA"", MDAParser.class);
+		registerParser(tempParsers, ""MWD"", MWDParser.class);
+		parsers = tempParsers;
+	}",282-332,0.9278118,0.95072913,0.95072913
+net.sf.marineapi.nmea.sentence.SentenceId,parseStr,(Ljava/lang/String;)Ljava/lang/String;,5,7,71.4%,"public static String parseStr(String nmea) {
+
+        if (!SentenceValidator.isSentence(nmea)) {
+            throw new IllegalArgumentException(""String is not a sentence"");
+        }
+
+        String id = null;
+        if (nmea.startsWith(""$P"")) {
+            id = nmea.substring(2, nmea.indexOf(','));
+        } else {
+            id = nmea.substring(3, nmea.indexOf(','));
+        }
+        return id;
+    }",150-163,0.8744645,0.9016404,0.9016404

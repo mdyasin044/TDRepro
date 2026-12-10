@@ -1,0 +1,10 @@
+Failure
+"[ERROR] org.rrd4j.core.RrdDbPoolTest.testMultiOpen  Time elapsed: 2.117 s  <<< ERROR!
+org.junit.runners.model.TestTimedOutException: test timed out after 2000 milliseconds
+	at java.lang.Thread.sleep(Native Method)
+	at edu.utexas.ece.flakesync.agent.Utility.delay(Utility.java:80)
+	at org.rrd4j.core.RrdFileBackendFactory.getCanonicalUri(RrdFileBackendFactory.java:46)
+	at org.rrd4j.core.RrdDbPool.requestRrdDb(RrdDbPool.java:438)
+	at org.rrd4j.core.RrdDb$Builder.build(RrdDb.java:79)
+	at org.rrd4j.core.RrdDbPoolTest.testMultiOpen(RrdDbPoolTest.java:180)
+	... (12 test-framework frames trimmed)"

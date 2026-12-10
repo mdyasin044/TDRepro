@@ -1,0 +1,2 @@
+id,slug,commit,module,test
+1003,baidu/Jprotobuf-rpc-socket,88bb62d511a7288087fe042855bb708247758e93,jprotobuf-rpc-core,com.baidu.jprotobuf.pbrpc.TrunkEchoServiceTest#testGzip

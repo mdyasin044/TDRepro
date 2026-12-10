@@ -1,0 +1,2 @@
+id,slug,commit,module,test
+1006,pippo-java/pippo,ae898b6c478af7365b04c2f5bf9331abf496b166,pippo-session-parent/pippo-session-hazelcast,ro.pippo.session.hazelcast.HazelcastSessionDataStorageTest#testGet

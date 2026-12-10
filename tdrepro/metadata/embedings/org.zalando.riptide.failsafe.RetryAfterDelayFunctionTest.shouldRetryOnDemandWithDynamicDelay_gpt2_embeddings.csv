@@ -1,0 +1,432 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+org.zalando.riptide.failsafe.RetryAfterDelayFunction,computeDelay,(Ljava/lang/Object;Ljava/lang/Throwable;Lnet/jodah/failsafe/ExecutionContext;)Lnet/jodah/failsafe/util/Duration;,6,6,100.0%,"@Override
+    public Duration computeDelay(final Object result, final Throwable failure, final ExecutionContext context) {
+        return Optional.ofNullable(failure)
+                .filter(HttpResponseException.class::isInstance)
+                .map(HttpResponseException.class::cast)
+                .map(response -> response.getResponseHeaders().getFirst(""Retry-After""))
+                .map(parser::parse)
+                .orElse(null);
+    }",32-40,0.99622625,0.9944386,0.9944386
+org.zalando.riptide.CancelableCompletableFuture,forwardTo,(Ljava/util/concurrent/CompletableFuture;)Ljava/util/function/BiConsumer;,1,1,100.0%,"public static <T> BiConsumer<T, Throwable> forwardTo(final CompletableFuture<T> future) {
+        return (response, throwable) -> {
+            if (nonNull(response)) {
+                future.complete(response);
+            }
+            if (nonNull(throwable)) {
+                future.completeExceptionally(throwable);
+            }
+        };
+    }",32-41,0.99307775,0.994018,0.994018
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse,getBody,()Ljava/io/InputStream;,2,2,100.0%,"@Override
+    public InputStream getBody() throws IOException {
+        final InputStream body = response.getBody();
+        return new FilterInputStream(body) {
+            @Override
+            public void close() throws IOException {
+                if (body instanceof ConnectionReleaseTrigger) {
+                    // effectively releasing the connection back to the pool in order to prevent starvation
+                    ConnectionReleaseTrigger.class.cast(body).abortConnection();
+                }
+                super.close();
+            }
+        };
+    }",35-48,0.99160546,0.99355507,0.99355507
+org.zalando.riptide.failsafe.CompoundDelayParser,parse,(Ljava/lang/String;)Lnet/jodah/failsafe/util/Duration;,7,8,87.5%,"@Override
+    public Duration parse(final String value) {
+        final Duration delay = parsers.stream()
+                .map(parser -> parser.parse(value))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
+        if (delay == null) {
+            log.warn(""Received unsupported 'Retry-After' header [{}]; will ignore it"", value);
+        }
+
+        return delay;
+    }",18-31,0.99383914,0.9933136,0.9933136
+org.zalando.riptide.failsafe.FailsafePlugin,prepare,(Lorg/zalando/riptide/RequestArguments;Lorg/zalando/riptide/RequestExecution;)Lorg/zalando/riptide/RequestExecution;,3,4,75.0%,"@Override
+    public RequestExecution prepare(final RequestArguments arguments, final RequestExecution execution) {
+        @Nullable final SyncFailsafe<Object> failsafe = select(retryPolicy, circuitBreaker, arguments);
+
+        if (failsafe == null) {
+            // TODO https://github.com/zalando/riptide/issues/442
+            return execution;
+        }
+
+        return () -> {
+            final CompletableFuture<ClientHttpResponse> original = failsafe
+                    .with(scheduler)
+                    .with(new RetryListenersAdapter(listener, arguments))
+                    .future(execution::execute);
+
+            final CompletableFuture<ClientHttpResponse> cancelable = preserveCancelability(original);
+            original.whenComplete(forwardTo(cancelable));
+            return cancelable;
+        };
+    }",69-88,0.9965846,0.9933011,0.9933011
+org.zalando.riptide.HttpResponseException,readFromBody,(Lorg/springframework/http/client/ClientHttpResponse;)[B,1,1,100.0%,"private static byte[] readFromBody(final ClientHttpResponse response) throws IOException {
+        return tryWith(response.getBody(), stream -> {
+            // needed for spring versions prior to 4.3.14
+            if (stream == null) {
+                return new byte[0];
+            }
+
+            final InputStream input = ByteStreams.limit(stream, MAX_BODY_BYTES_TO_READ);
+            final ByteArrayOutputStream output = new ByteArrayOutputStream();
+            ByteStreams.copy(input, output);
+            return output.toByteArray();
+        });
+    }",45-57,0.9951917,0.9928581,0.9928581
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse$1,close,()V,3,4,75.0%,"@Override
+            public void close() throws IOException {
+                if (body instanceof ConnectionReleaseTrigger) {
+                    // effectively releasing the connection back to the pool in order to prevent starvation
+                    ConnectionReleaseTrigger.class.cast(body).abortConnection();
+                }
+                super.close();
+            }",39-46,0.9874601,0.9927876,0.9927876
+org.zalando.riptide.DefaultRoutingTree,execute,(Lorg/springframework/http/client/ClientHttpResponse;Lorg/zalando/riptide/MessageReader;)V,5,8,62.5%,"@Override
+    public void execute(final ClientHttpResponse response, final MessageReader reader) throws Exception {
+        final Optional<Route> route = navigator.navigate(response, this);
+
+        if (route.isPresent()) {
+            try {
+                route.get().execute(response, reader);
+            } catch (final NoWildcardException e) {
+                executeWildcard(response, reader);
+            }
+        } else {
+            executeWildcard(response, reader);
+        }
+    }",76-89,0.98408616,0.9920141,0.9920141
+org.zalando.riptide.Requester,execute,(Ljava/lang/Object;)Lorg/zalando/riptide/Dispatcher;,7,7,100.0%,"private <T> Dispatcher execute(final @Nullable T body) {
+        final ImmutableMultimap.Builder<String, String> builder = ImmutableMultimap.builder();
+        headers.forEach(builder::putAll);
+
+        return new ResponseDispatcher(new HttpEntity<>(body, headers), arguments
+                .withQueryParams(ImmutableMultimap.copyOf(query))
+                .withRequestUri()
+                .withHeaders(builder.build())
+                .withBody(body)
+        );
+    }",117-127,0.99786186,0.99140775,0.99140775
+org.zalando.riptide.DefaultIdempotentMethodDetector,test,(Lorg/zalando/riptide/RequestArguments;)Z,2,5,40.0%,"@Override
+    public boolean test(@Nonnull final RequestArguments arguments) {
+        if (safe.test(arguments)) {
+            return true;
+        }
+
+        switch (arguments.getMethod()) {
+            case PUT:
+            case DELETE:
+                return true;
+            default:
+                return false;
+        }
+    }",25-38,0.98251694,0.9906101,0.9906101
+org.zalando.riptide.DefaultHttp,execute,(Lorg/springframework/http/HttpMethod;Ljava/lang/String;[Ljava/lang/Object;)Lorg/zalando/riptide/Requester;,5,5,100.0%,"@Override
+    public Requester execute(final HttpMethod method, final String uriTemplate, final Object... uriVariables) {
+        return execute(arguments
+                .withMethod(method)
+                .withBaseUrl(baseUrlProvider.get())
+                .withUriTemplate(uriTemplate)
+                .withUriVariables(ImmutableList.copyOf(uriVariables)));
+    }",151-158,0.99063385,0.9895468,0.9895468
+org.zalando.riptide.DefaultHttp,execute,(Lorg/zalando/riptide/RequestArguments;)Lorg/zalando/riptide/Requester;,1,1,100.0%,"@Override
+    public Requester execute(final HttpMethod method, final String uriTemplate, final Object... uriVariables) {
+        return execute(arguments
+                .withMethod(method)
+                .withBaseUrl(baseUrlProvider.get())
+                .withUriTemplate(uriTemplate)
+                .withUriVariables(ImmutableList.copyOf(uriVariables)));
+    }",151-158,0.99063385,0.9895468,0.9895468
+org.zalando.riptide.failsafe.FailsafePlugin,select,(Lnet/jodah/failsafe/RetryPolicy;Lnet/jodah/failsafe/CircuitBreaker;Lorg/zalando/riptide/RequestArguments;)Lnet/jodah/failsafe/SyncFailsafe;,5,9,55.6%,"@Nullable
+    private SyncFailsafe<Object> select(@Nullable final RetryPolicy retryPolicy,
+            @Nullable final CircuitBreaker circuitBreaker, final RequestArguments arguments) {
+
+        if (retryPolicy != null && !idempotent.test(arguments)) {
+            return select(null, circuitBreaker, arguments);
+        }
+
+        if (retryPolicy == null && circuitBreaker == null) {
+            return null;
+        } else if (retryPolicy == null) {
+            return Failsafe.with(circuitBreaker);
+        } else if (circuitBreaker == null) {
+            return Failsafe.with(retryPolicy);
+        } else {
+            return Failsafe.with(retryPolicy).with(circuitBreaker);
+        }
+    }",90-107,0.97574496,0.98749316,0.98749316
+org.zalando.riptide.DefaultSafeMethodDetector,test,(Lorg/zalando/riptide/RequestArguments;)Z,2,3,66.7%,"@Override
+    public boolean test(@Nonnull final RequestArguments arguments) {
+        switch (arguments.getMethod()) {
+            case GET:
+            case HEAD:
+            case OPTIONS:
+            case TRACE:
+                return true;
+            default:
+                return false;
+        }
+    }",15-26,0.9734373,0.985896,0.985896
+org.zalando.riptide.failsafe.FailsafePlugin$RetryListenersAdapter,onRetry,(Lorg/springframework/http/client/ClientHttpResponse;Ljava/lang/Throwable;Lnet/jodah/failsafe/ExecutionContext;)V,2,2,100.0%,"@Override
+        public void onRetry(final ClientHttpResponse result, final Throwable failure,
+                final ExecutionContext context) {
+            listener.onRetry(arguments, result, failure, context);
+        }",120-124,0.9958143,0.9852036,0.9852036
+org.zalando.riptide.Requester$ResponseDispatcher,createRequest,()Lorg/springframework/http/client/AsyncClientHttpRequest;,3,3,100.0%,"private AsyncClientHttpRequest createRequest() throws IOException {
+            final URI requestUri = arguments.getRequestUri();
+            final HttpMethod method = arguments.getMethod();
+            return requestFactory.createAsyncRequest(requestUri, method);
+        }",176-180,0.9963478,0.9849393,0.9849393
+org.zalando.riptide.Requester$ResponseDispatcher,send,()Ljava/util/concurrent/CompletableFuture;,6,6,100.0%,"private CompletableFuture<ClientHttpResponse> send() throws IOException {
+            final AsyncClientHttpRequest request = createRequest();
+            worker.write(request, entity);
+            final ListenableFuture<ClientHttpResponse> original = request.executeAsync();
+
+            final CompletableFuture<ClientHttpResponse> future = preserveCancelability(original);
+            original.addCallback(future::complete, future::completeExceptionally);
+            return future;
+        }",166-174,0.9955517,0.9833119,0.9833119
+org.zalando.riptide.httpclient.RestAsyncClientHttpRequestFactory$1,postProcessHttpRequest,(Lorg/apache/http/client/methods/HttpUriRequest;)V,2,2,100.0%,"@Override
+            protected void postProcessHttpRequest(final HttpUriRequest request) {
+                // restore the client's request settings that are incorrectly handled by spring
+                HttpRequestBase.class.cast(request).setConfig(config);
+            }",32-36,0.9961594,0.9828228,0.9828228
+org.zalando.riptide.failsafe.SecondsDelayParser,parse,(Ljava/lang/String;)Lnet/jodah/failsafe/util/Duration;,2,3,66.7%,"@Override
+    public Duration parse(final String value) {
+        if (isInteger(value)) {
+            return new Duration(parseLong(value), SECONDS);
+        }
+
+        return null;
+    }",13-20,0.99553573,0.9770553,0.9770553
+org.zalando.riptide.CompoundPlugin,prepare,(Lorg/zalando/riptide/RequestArguments;Lorg/zalando/riptide/RequestExecution;)Lorg/zalando/riptide/RequestExecution;,5,5,100.0%,"@Override
+    public RequestExecution prepare(final RequestArguments arguments, final RequestExecution execution) {
+        RequestExecution result = execution;
+
+        for (final Plugin plugin : plugins) {
+            result = plugin.prepare(arguments, result);
+        }
+
+        return result;
+    }",24-33,0.9904969,0.97454476,0.97454476
+org.zalando.riptide.CompoundPlugin,interceptBeforeRouting,(Lorg/zalando/riptide/RequestArguments;Lorg/zalando/riptide/RequestExecution;)Lorg/zalando/riptide/RequestExecution;,5,5,100.0%,"@Override
+    public RequestExecution interceptBeforeRouting(final RequestArguments arguments, final RequestExecution execution) {
+        RequestExecution result = execution;
+
+        for (final Plugin plugin : plugins) {
+            result = plugin.interceptBeforeRouting(arguments, result);
+        }
+
+        return result;
+    }",13-22,0.9890995,0.9716597,0.9716597
+org.zalando.riptide.DefaultRoutingTree,map,(Ljava/util/List;)Ljava/util/Map;,2,2,100.0%,"private static <A> Map<A, Route> map(final List<Binding<A>> bindings) {
+        return bindings.stream()
+                .collect(toMap(Binding::getAttribute, Binding::getRoute, (u, v) -> {
+                    throw new IllegalArgumentException(String.format(""Duplicate key %s"", u));
+                }, LinkedHashMap::new));
+    }",36-41,0.9887244,0.964427,0.964427
+org.zalando.riptide.failsafe.RetryListener,onRetry,(Lorg/zalando/riptide/RequestArguments;Lorg/springframework/http/client/ClientHttpResponse;Ljava/lang/Throwable;Lnet/jodah/failsafe/ExecutionContext;)V,1,1,100.0%,"default void onRetry(final RequestArguments arguments,
+            @Nullable final ClientHttpResponse result, @Nullable final Throwable failure,
+            final ExecutionContext context) {
+        // nothing to do
+    }",19-23,0.97877765,0.9534468,0.9534468
+org.zalando.riptide.HttpResponseException,extractCharset,(Lorg/springframework/http/client/ClientHttpResponse;)Ljava/nio/charset/Charset;,3,3,100.0%,"private static Charset extractCharset(final ClientHttpResponse response) {
+        return Optional.ofNullable(response.getHeaders().getContentType())
+                .map(HttpResponseException::extractCharset)
+                .orElse(ISO_8859_1);
+    }",59-63,0.9810802,0.9525025,0.9525025
+org.zalando.riptide.HttpResponseException,format,(Ljava/lang/String;[BLjava/nio/charset/Charset;ILjava/lang/String;Lorg/springframework/http/HttpHeaders;)Ljava/lang/String;,1,1,100.0%,"private static String format(final String message, final byte[] body, final Charset charset,
+            final int statusCode, final String reasonPhrase, final HttpHeaders headers) {
+        return String.format(""%s: %d - %s\n%s\n%s"", message, statusCode, reasonPhrase, headers, new String(body, charset));
+    }",71-74,0.96972686,0.93494344,0.93494344
+org.zalando.riptide.DefaultHttp,get,(Ljava/lang/String;[Ljava/lang/Object;)Lorg/zalando/riptide/Requester;,1,1,100.0%,"@Override
+    public final Requester get(final String uriTemplate, final Object... urlVariables) {
+        return execute(HttpMethod.GET, uriTemplate, urlVariables);
+    }",31-34,0.9655734,0.93067735,0.93067735
+org.zalando.riptide.CancelableCompletableFuture,preserveCancelability,(Ljava/util/concurrent/Future;)Ljava/util/concurrent/CompletableFuture;,1,1,100.0%,"public static <T> CompletableFuture<T> preserveCancelability(final Future<?> future) {
+        return new CancelableCompletableFuture<>(future);
+    }",28-30,0.9596931,0.92647487,0.92647487
+org.zalando.riptide.MessageWorker,write,(Lorg/springframework/http/client/AsyncClientHttpRequest;Lorg/springframework/http/HttpEntity;)V,5,14,35.7%,"@Override
+    public <T> void write(final AsyncClientHttpRequest request, final HttpEntity<T> entity) throws IOException {
+        final HttpHeaders headers = entity.getHeaders();
+        request.getHeaders().putAll(headers);
+    
+        @Nullable final T body = entity.getBody();
+    
+        if (body == null) {
+            return;
+        }
+    
+        final Class<?> type = body.getClass();
+        @Nullable final MediaType contentType = headers.getContentType();
+    
+        converters.stream()
+                .filter(converter -> converter.canWrite(type, contentType))
+                .map(this::<T>cast)
+                .findFirst()
+                .orElseThrow(() -> fail(type, contentType))
+                .write(body, contentType, request);
+    }",71-91,0.9606498,0.92544323,0.92544323
+org.zalando.riptide.httpclient.RestAsyncClientHttpRequest,getHeaders,()Lorg/springframework/http/HttpHeaders;,1,1,100.0%,"@Override
+    public HttpHeaders getHeaders() {
+        return request.getHeaders();
+    }",54-57,0.9608305,0.92279047,0.92279047
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse,getHeaders,()Lorg/springframework/http/HttpHeaders;,1,1,100.0%,"@Override
+    public HttpHeaders getHeaders() {
+        return response.getHeaders();
+    }",50-53,0.9587836,0.9199803,0.9199803
+org.zalando.riptide.RequestArguments,withRequestUri,()Lorg/zalando/riptide/RequestArguments;,19,24,79.2%,RequestArguments withRequestUri(@Nullable URI requestUri);,56-56,0.9492338,0.9135495,0.9135495
+org.zalando.riptide.failsafe.SecondsDelayParser,isInteger,(Ljava/lang/String;)Z,1,1,100.0%,"private boolean isInteger(final String value) {
+        return digit.matchesAllOf(value) && !value.isEmpty();
+    }",22-24,0.9529566,0.9108324,0.9108324
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse,getStatusText,()Ljava/lang/String;,1,1,100.0%,"@Override
+    public String getStatusText() throws IOException {
+        return response.getStatusText();
+    }",30-33,0.9536079,0.90877056,0.90877056
+org.zalando.riptide.Bindings,on,(Ljava/lang/Object;)Lorg/zalando/riptide/PartialBinding;,1,1,100.0%,"public static <A> PartialBinding<A> on(final A attribute) {
+        return new PartialBinding<>(attribute);
+    }",22-24,0.9501111,0.90833485,0.90833485
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse,getRawStatusCode,()I,1,1,100.0%,"@Override
+    public int getRawStatusCode() throws IOException {
+        return response.getRawStatusCode();
+    }",25-28,0.95240396,0.9078766,0.9078766
+org.zalando.riptide.RoutingTree,dispatch,(Lorg/zalando/riptide/Navigator;Ljava/util/List;)Lorg/zalando/riptide/RoutingTree;,1,1,100.0%,"@SafeVarargs
+    static <A> RoutingTree<A> dispatch(final Navigator<A> navigator, final Binding<A>... bindings) {
+        return dispatch(navigator, asList(bindings));
+    }",50-53,0.94621295,0.9071482,0.9071482
+org.zalando.riptide.RoutingTree,dispatch,(Lorg/zalando/riptide/Navigator;[Lorg/zalando/riptide/Binding;)Lorg/zalando/riptide/RoutingTree;,1,1,100.0%,"@SafeVarargs
+    static <A> RoutingTree<A> dispatch(final Navigator<A> navigator, final Binding<A>... bindings) {
+        return dispatch(navigator, asList(bindings));
+    }",50-53,0.94621295,0.9071482,0.9071482
+org.zalando.riptide.Dispatcher,dispatch,(Lorg/zalando/riptide/Navigator;[Lorg/zalando/riptide/Binding;)Ljava/util/concurrent/CompletableFuture;,1,1,100.0%,"@SafeVarargs
+    public final <A> CompletableFuture<Void> dispatch(final Navigator<A> selector, final Binding<A>... bindings) {
+        return dispatch(selector, asList(bindings));
+    }",14-17,0.9454648,0.9062039,0.9062039
+org.zalando.riptide.Dispatcher,dispatch,(Lorg/zalando/riptide/Navigator;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;,1,1,100.0%,"@SafeVarargs
+    public final <A> CompletableFuture<Void> dispatch(final Navigator<A> selector, final Binding<A>... bindings) {
+        return dispatch(selector, asList(bindings));
+    }",14-17,0.9454648,0.9062039,0.9062039
+org.zalando.riptide.Dispatcher,dispatch,(Lorg/zalando/riptide/RoutingTree;)Ljava/util/concurrent/CompletableFuture;,1,1,100.0%,"@SafeVarargs
+    public final <A> CompletableFuture<Void> dispatch(final Navigator<A> selector, final Binding<A>... bindings) {
+        return dispatch(selector, asList(bindings));
+    }",14-17,0.9454648,0.9062039,0.9062039
+org.zalando.riptide.DefaultHttpBuilder,checkAbsoluteBaseUrl,(Ljava/net/URI;)Ljava/net/URI;,2,2,100.0%,"private URI checkAbsoluteBaseUrl(@Nullable final URI baseUrl) {
+        checkArgument(baseUrl == null || baseUrl.isAbsolute(), ""Base URL is not absolute"");
+        return baseUrl;
+    }",91-94,0.94955903,0.9055416,0.9055416
+org.zalando.riptide.PartialBinding,dispatch,(Lorg/zalando/riptide/Navigator;[Lorg/zalando/riptide/Binding;)Lorg/zalando/riptide/Binding;,1,1,100.0%,"@SafeVarargs
+    public final <B> Binding<A> dispatch(final Navigator<B> navigator, final Binding<B>... bindings) {
+        return call(RoutingTree.dispatch(navigator, bindings));
+    }",46-49,0.94149673,0.9004538,0.9004538
+org.zalando.riptide.httpclient.RestAsyncClientHttpRequestFactory,createAsyncRequest,(Ljava/net/URI;Lorg/springframework/http/HttpMethod;)Lorg/springframework/http/client/AsyncClientHttpRequest;,1,1,100.0%,"@Override
+    public AsyncClientHttpRequest createAsyncRequest(final URI uri, final HttpMethod method) throws IOException {
+        return new RestAsyncClientHttpRequest(factory.createRequest(uri, method), executor);
+    }",46-49,0.9425249,0.899822,0.899822
+org.zalando.riptide.DefaultRoutingTree,get,(Ljava/lang/Object;)Ljava/util/Optional;,1,1,100.0%,"@Override
+    public Optional<Route> get(final A attribute) {
+        return Optional.ofNullable(routes.get(attribute));
+    }",53-56,0.9442162,0.8989948,0.8989948
+org.zalando.riptide.Plugin,interceptAfterRouting,(Lorg/zalando/riptide/RequestArguments;Lorg/zalando/riptide/RequestExecution;)Lorg/zalando/riptide/RequestExecution;,1,1,100.0%,"default RequestExecution interceptAfterRouting(final RequestArguments arguments, final RequestExecution execution) {
+        return prepare(arguments, execution);
+    }",23-25,0.9426808,0.89862317,0.89862317
+org.zalando.riptide.Plugin,interceptBeforeRouting,(Lorg/zalando/riptide/RequestArguments;Lorg/zalando/riptide/RequestExecution;)Lorg/zalando/riptide/RequestExecution;,1,1,100.0%,"default RequestExecution interceptBeforeRouting(final RequestArguments arguments, final RequestExecution execution) {
+        return execution;
+    }",19-21,0.94172037,0.89807314,0.89807314
+org.zalando.riptide.httpclient.RestAsyncClientHttpResponse,getStatusCode,()Lorg/springframework/http/HttpStatus;,1,1,100.0%,"@Override
+    public HttpStatus getStatusCode() throws IOException {
+        return response.getStatusCode();
+    }",20-23,0.9440224,0.8974592,0.8974592
+org.zalando.riptide.PassRoute,execute,(Lorg/springframework/http/client/ClientHttpResponse;Lorg/zalando/riptide/MessageReader;)V,1,1,100.0%,"@Override
+    public void execute(final ClientHttpResponse response, final MessageReader reader) {
+        // nothing to do here
+    }",17-20,0.93939245,0.89478225,0.89478225
+org.zalando.riptide.HttpResponseException,getResponseHeaders,()Lorg/springframework/http/HttpHeaders;,1,1,100.0%,"public HttpHeaders getResponseHeaders() {
+        return responseHeaders;
+    }",84-86,0.94119143,0.8934318,0.8934318
+org.zalando.riptide.Requester,call,(Lorg/zalando/riptide/Route;)Ljava/util/concurrent/CompletableFuture;,1,1,100.0%,"@Override
+    public CompletableFuture<Void> call(final Route route) {
+        return execute(null).call(route);
+    }",112-115,0.9388453,0.8918475,0.8918475
+org.zalando.riptide.Requester$ResponseDispatcher,call,(Lorg/zalando/riptide/Route;)Ljava/util/concurrent/CompletableFuture;,7,9,77.8%,"@Override
+    public CompletableFuture<Void> call(final Route route) {
+        return execute(null).call(route);
+    }",112-115,0.9388453,0.8918475,0.8918475
+org.zalando.riptide.httpclient.RestAsyncClientHttpRequest,executeAsync,()Lorg/springframework/util/concurrent/ListenableFuture;,1,1,100.0%,"@Override
+    public ListenableFuture<ClientHttpResponse> executeAsync() throws IOException {
+        return executor.submitListenable(this::execute);
+    }",25-28,0.93718034,0.89131343,0.89131343
+org.zalando.riptide.SeriesNavigator,attributeOf,(Lorg/springframework/http/client/ClientHttpResponse;)Lorg/springframework/http/HttpStatus$Series;,1,1,100.0%,"@Override
+    public Series attributeOf(final ClientHttpResponse response) throws IOException {
+        return response.getStatusCode().series();
+    }",15-18,0.9330261,0.8850062,0.8850062
+org.zalando.riptide.Bindings,any,(Ljava/lang/Class;)Lorg/zalando/riptide/PartialBinding;,1,1,100.0%,"public static <A> PartialBinding<A> any(final Class<A> type) {
+        return any(TypeToken.of(type));
+    }",39-41,0.9311908,0.8840118,0.8840118
+org.zalando.riptide.Bindings,any,(Lcom/google/common/reflect/TypeToken;)Lorg/zalando/riptide/PartialBinding;,1,1,100.0%,"public static <A> PartialBinding<A> any(final Class<A> type) {
+        return any(TypeToken.of(type));
+    }",39-41,0.9311908,0.8840118,0.8840118
+org.zalando.riptide.PartialBinding,call,(Lorg/zalando/riptide/Route;)Lorg/zalando/riptide/Binding;,1,1,100.0%,"public Binding<A> call(final ThrowingRunnable<? extends Exception> consumer) {
+        return call(Route.call(consumer));
+    }",30-32,0.93049693,0.8832469,0.8832469
+org.zalando.riptide.Bindings,anySeries,()Lorg/zalando/riptide/PartialBinding;,1,1,100.0%,"public static PartialBinding<HttpStatus.Series> anySeries() {
+        return any(HttpStatus.Series.class);
+    }",60-62,0.932453,0.88249487,0.88249487
+org.zalando.riptide.failsafe.RetryRoute,execute,(Lorg/springframework/http/client/ClientHttpResponse;Lorg/zalando/riptide/MessageReader;)V,1,1,100.0%,"@Override
+    public void execute(final ClientHttpResponse response, final MessageReader reader) throws IOException {
+        throw new RetryException(response);
+    }",21-24,0.93170154,0.88240516,0.88240516
+org.zalando.riptide.StatusNavigator,attributeOf,(Lorg/springframework/http/client/ClientHttpResponse;)Lorg/springframework/http/HttpStatus;,1,1,100.0%,"@Override
+    public HttpStatus attributeOf(final ClientHttpResponse response) throws IOException {
+        return response.getStatusCode();
+    }",15-18,0.93015486,0.8808998,0.8808998
+org.zalando.riptide.Binding,create,(Ljava/lang/Object;Lorg/zalando/riptide/Route;)Lorg/zalando/riptide/Binding;,1,1,100.0%,"@API(status = INTERNAL)
+    public static <A> Binding<A> create(@Nullable final A attribute, final Route route) {
+        return new Binding<>(attribute, route);
+    }",49-52,0.92654586,0.8777291,0.8777291
+org.zalando.riptide.EqualityNavigator,navigate,(Ljava/lang/Object;Lorg/zalando/riptide/RoutingTree;)Ljava/util/Optional;,1,1,100.0%,"@Override
+    default Optional<Route> navigate(final ClientHttpResponse response, final RoutingTree<A> tree) throws IOException {
+        @Nullable final A attribute = attributeOf(response);
+        return navigate(attribute, tree);
+    }",26-30,0.9254498,0.87595725,0.87595725
+org.zalando.riptide.EqualityNavigator,navigate,(Lorg/springframework/http/client/ClientHttpResponse;Lorg/zalando/riptide/RoutingTree;)Ljava/util/Optional;,2,2,100.0%,"@Override
+    default Optional<Route> navigate(final ClientHttpResponse response, final RoutingTree<A> tree) throws IOException {
+        @Nullable final A attribute = attributeOf(response);
+        return navigate(attribute, tree);
+    }",26-30,0.9254498,0.87595725,0.87595725
+org.zalando.riptide.Binding,getAttribute,()Ljava/lang/Object;,1,1,100.0%,"@Nullable
+    public A getAttribute() {
+        return attribute;
+    }",29-32,0.9294109,0.87354475,0.87354475
+org.zalando.riptide.Navigators,status,()Lorg/zalando/riptide/Navigator;,1,1,100.0%,"public static Navigator<HttpStatus> status() {
+        return StatusNavigator.INSTANCE;
+    }",39-41,0.9255089,0.8708426,0.8708426
+org.zalando.riptide.Navigators,series,()Lorg/zalando/riptide/Navigator;,1,1,100.0%,"public static Navigator<Series> series() {
+        return SeriesNavigator.INSTANCE;
+    }",28-30,0.9233155,0.8680404,0.8680404
+org.zalando.riptide.httpclient.RestAsyncClientHttpRequest,execute,()Lorg/zalando/riptide/httpclient/RestAsyncClientHttpResponse;,1,1,100.0%,"private RestAsyncClientHttpResponse execute() throws IOException {
+        return new RestAsyncClientHttpResponse(request.execute());
+    }",30-32,0.9188466,0.8627302,0.8627302
+org.zalando.riptide.failsafe.RetryRoute,retry,()Lorg/zalando/riptide/Route;,1,1,100.0%,"public static Route retry() {
+        return RETRY;
+    }",26-28,0.90868956,0.84546125,0.84546125
+org.zalando.riptide.Binding,getRoute,()Lorg/zalando/riptide/Route;,1,1,100.0%,"public Route getRoute() {
+        return route;
+    }",34-36,0.90690154,0.8419507,0.8419507
+org.zalando.riptide.Requester$ResponseDispatcher,dispatch,(Lorg/zalando/riptide/Route;)Lorg/zalando/fauxpas/ThrowingUnaryOperator;,1,1,100.0%,"private RequestExecution dispatch(final RequestExecution execution, final Route route) {
+            return () -> execution.execute().thenApply(dispatch(route));
+        }",182-184,0.8959983,0.8301354,0.8301354
+org.zalando.riptide.Requester$ResponseDispatcher,dispatch,(Lorg/zalando/riptide/RequestExecution;Lorg/zalando/riptide/Route;)Lorg/zalando/riptide/RequestExecution;,1,1,100.0%,"private RequestExecution dispatch(final RequestExecution execution, final Route route) {
+            return () -> execution.execute().thenApply(dispatch(route));
+        }",182-184,0.8959983,0.8301354,0.8301354
+org.zalando.riptide.PassRoute,pass,()Lorg/zalando/riptide/Route;,1,1,100.0%,"public static Route pass() {
+        return PASS;
+    }",22-24,0.89229625,0.82416445,0.82416445
+org.zalando.riptide.UrlResolution$1,resolve,(Ljava/net/URI;Ljava/net/URI;)Ljava/net/URI;,1,1,100.0%,"@Override
+        URI resolve(final URI baseUrl, final URI uri) {
+            return baseUrl.resolve(uri);
+        }",22-25,0.71444297,0.6201091,0.6201091

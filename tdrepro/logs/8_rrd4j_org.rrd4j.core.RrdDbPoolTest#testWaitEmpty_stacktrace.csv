@@ -1,0 +1,15 @@
+Failure
+"[ERROR] org.rrd4j.core.RrdDbPoolTest.testWaitEmpty -- Time elapsed: 2.038 s <<< ERROR!
+org.junit.runners.model.TestTimedOutException: test timed out after 2000 milliseconds
+	at java.base@11.0.33/java.lang.Thread.sleep(Native Method)
+	at app//edu.utexas.ece.flakesync.agent.Utility.delay(Utility.java:80)
+	at app//org.rrd4j.core.RrdDbPool.lambda$getEntry$2(RrdDbPool.java:178)
+	at app//org.rrd4j.core.RrdDbPool$$Lambda$62/0x00000008000eb840.apply(Unknown Source)
+	at java.base@11.0.33/java.util.concurrent.ConcurrentHashMap.compute(ConcurrentHashMap.java:1908)
+	at app//org.rrd4j.core.RrdDbPool.getEntry(RrdDbPool.java:174)
+	at app//org.rrd4j.core.RrdDbPool.waitEmpty(RrdDbPool.java:384)
+	at app//org.rrd4j.core.RrdDbPool.requestEmpty(RrdDbPool.java:408)
+	at app//org.rrd4j.core.RrdDbPool.requestRrdDb(RrdDbPool.java:439)
+	at app//org.rrd4j.core.RrdDbPool.requestRrdDb(RrdDbPool.java:500)
+	at app//org.rrd4j.core.RrdDbPoolTest.testWaitEmpty(RrdDbPoolTest.java:215)
+	... (12 test-framework frames trimmed)"

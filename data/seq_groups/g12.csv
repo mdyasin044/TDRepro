@@ -1,0 +1,2 @@
+id,slug,commit,module,test
+1008,zalando/riptide,8277e11fc069d8e24df0d233ef2577cc75659b75,riptide-failsafe,org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest#shouldRetryOnDemandWithDynamicDelay

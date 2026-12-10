@@ -1,0 +1,743 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+org.rrd4j.core.RrdFileBackendFactory,getCanonicalUri,(Ljava/net/URI;)Ljava/net/URI;,5,7,71.4%,"@Override
+    public URI getCanonicalUri(URI uri) {
+        // Resolve only parent, to avoid failing if the file is missing
+        Path file;
+        try {
+            if (uri.isOpaque() || uri.getScheme() == null) {
+                file = Paths.get(uri.getSchemeSpecificPart());
+            } else {
+                file = Paths.get(uri);
+            }
+            Path parent = file.getParent().toRealPath();
+            return parent.resolve(file.getFileName()).toUri();
+        } catch (IOError | IOException e) {
+            throw new IllegalArgumentException(""can't get canonical URI from "" + uri + "": "" + e, e);
+        }
+    }",41-56,0.99737513,0.99464464,0.99464464
+org.rrd4j.core.RrdFileBackendFactory,getUri,(Ljava/lang/String;)Ljava/net/URI;,1,3,33.3%,"@Override
+    public URI getUri(String path) {
+        try {
+            return Paths.get(path).normalize().toUri();
+        } catch (IOError e) {
+            throw new IllegalArgumentException(""can't get URI from path "" + path + "": "" + e, e);
+        }
+    }",58-65,0.98988754,0.99324304,0.99324304
+org.rrd4j.core.RrdBackend,writeString,(JLjava/lang/String;)V,6,19,31.6%,"protected final void writeString(long offset, String value) throws IOException {
+        if (nextBigStringOffset < 0) {
+            nextBigStringOffset = getLength() - (Short.SIZE / 8);
+        }
+        value = value.trim();
+        // Over-sized string are appended at the end of the RRD
+        // The real position is encoded in the ""short"" ds name, using the private use area from Unicode
+        // This area span the range E000-F8FF, that' a 6400 char area, 
+        if (value.length() > RrdPrimitive.STRING_LENGTH) {
+            String bigString = value;
+            int byteStringLength = Math.min(MAXUNSIGNEDSHORT, bigString.length());
+            long bigStringOffset = nextBigStringOffset;
+            nextBigStringOffset -= byteStringLength * 2 + (Short.SIZE / 8);
+            writeShort(bigStringOffset, (short)byteStringLength);
+            writeString(bigStringOffset - bigString.length() * 2, bigString, byteStringLength);
+            // Now we generate the new string that encode the position
+            long reminder = bigStringOffset;
+            StringBuilder newValue = new StringBuilder(value.substring(0, RrdPrimitive.STRING_LENGTH));
+            int i = RrdPrimitive.STRING_LENGTH;
+            // Read in inverse order, so write in inverse order
+            while (reminder > 0) {
+                // Only the first char is kept, as it will never byte a multi-char code point
+                newValue.setCharAt(--i, Character.toChars((int)(reminder % PRIVATEAREASIZE + STARTPRIVATEAREACODEPOINT))[0]);
+                reminder = (long) Math.floor( ((float)reminder) / (float)PRIVATEAREASIZE);
+            }
+            value = newValue.toString();
+        }
+        writeString(offset, value, RrdPrimitive.STRING_LENGTH);
+    }",256-284,0.997386,0.99299365,0.99299365
+org.rrd4j.core.RrdBackend,writeString,(JLjava/lang/String;I)V,10,10,100.0%,"protected final void writeString(long offset, String value) throws IOException {
+        if (nextBigStringOffset < 0) {
+            nextBigStringOffset = getLength() - (Short.SIZE / 8);
+        }
+        value = value.trim();
+        // Over-sized string are appended at the end of the RRD
+        // The real position is encoded in the ""short"" ds name, using the private use area from Unicode
+        // This area span the range E000-F8FF, that' a 6400 char area, 
+        if (value.length() > RrdPrimitive.STRING_LENGTH) {
+            String bigString = value;
+            int byteStringLength = Math.min(MAXUNSIGNEDSHORT, bigString.length());
+            long bigStringOffset = nextBigStringOffset;
+            nextBigStringOffset -= byteStringLength * 2 + (Short.SIZE / 8);
+            writeShort(bigStringOffset, (short)byteStringLength);
+            writeString(bigStringOffset - bigString.length() * 2, bigString, byteStringLength);
+            // Now we generate the new string that encode the position
+            long reminder = bigStringOffset;
+            StringBuilder newValue = new StringBuilder(value.substring(0, RrdPrimitive.STRING_LENGTH));
+            int i = RrdPrimitive.STRING_LENGTH;
+            // Read in inverse order, so write in inverse order
+            while (reminder > 0) {
+                // Only the first char is kept, as it will never byte a multi-char code point
+                newValue.setCharAt(--i, Character.toChars((int)(reminder % PRIVATEAREASIZE + STARTPRIVATEAREACODEPOINT))[0]);
+                reminder = (long) Math.floor( ((float)reminder) / (float)PRIVATEAREASIZE);
+            }
+            value = newValue.toString();
+        }
+        writeString(offset, value, RrdPrimitive.STRING_LENGTH);
+    }",256-284,0.997386,0.99299365,0.99299365
+org.rrd4j.core.RrdDef,calculateSize,(III[Ljava/lang/String;)J,4,5,80.0%,"static long calculateSize(int dsCount, int arcCount, int rowsCount, String[] dsNames) {
+        int postStorePayload = 0;
+        for(String n: dsNames) {
+            if (n.length() > RrdPrimitive.STRING_LENGTH) {
+                postStorePayload += n.length() * 2 + Short.SIZE / 8;
+            }
+        }
+        return (24L + 48L * dsCount + 16L * arcCount +
+                20L * dsCount * arcCount + 8L * dsCount * rowsCount) +
+                (1L + 2L * dsCount + arcCount) * 2L * RrdPrimitive.STRING_LENGTH +
+                postStorePayload;
+    }",761-772,0.99071497,0.9929459,0.9929459
+org.rrd4j.core.RrdBackendFactory$ClosingReference,clear,()V,3,3,100.0%,"@Override
+        public void clear() {
+            // backend doesn't need to be closed here as it already happens in RrdBackend.rrdClose()
+            backend = null;
+            super.clear();
+        }",317-322,0.9902727,0.99070007,0.99070007
+org.rrd4j.core.RrdDef,addArchive,(Lorg/rrd4j/core/ArcDef;)V,3,4,75.0%,"public void addArchive(ArcDef arcDef) {
+        if (arcDefs.contains(arcDef)) {
+            throw new IllegalArgumentException(""Archive already defined: "" + arcDef.dump());
+        }
+        arcDefs.add(arcDef);
+    }",427-432,0.9875549,0.98971856,0.98971856
+org.rrd4j.core.RrdDef,addArchive,(Lorg/rrd4j/ConsolFun;DII)V,2,2,100.0%,"public void addArchive(ArcDef arcDef) {
+        if (arcDefs.contains(arcDef)) {
+            throw new IllegalArgumentException(""Archive already defined: "" + arcDef.dump());
+        }
+        arcDefs.add(arcDef);
+    }",427-432,0.9875549,0.98971856,0.98971856
+org.rrd4j.core.RrdDbPool,release,(Lorg/rrd4j/core/RrdDb;)V,14,26,53.8%,"@Deprecated
+    public void release(RrdDb rrdDb) throws IOException {
+        // null pointer should not kill the thread, just ignore it
+        // They can happens in case of failures or interruptions at wrong place
+        if (rrdDb == null) {
+            return;
+        }
+        URI dburi = rrdDb.getCanonicalUri();
+        RrdEntry ref;
+        try {
+            ref = getEntry(dburi, false);
+        } catch (IllegalStateException e) {
+            // This means that corresponding database has been already closed before, so returning immediately.
+            return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(""Release interrupted for "" + rrdDb.getPath(), e);
+        }
+        if (ref == null) {
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], not using pool for it"");
+        }
+        if (ref.rrdDb == null) {
+            passNext(ACTION.DROP, ref);
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], pool corruption"");
+        }
+        if (ref.count <= 0) {
+            passNext(ACTION.DROP, ref);
+            throw new IllegalStateException(""Could not release ["" + rrdDb.getPath() + ""], the file was never requested"");
+        }
+        if (--ref.count == 0) {
+            try {
+                ref.rrdDb.internalClose();
+                ref.rrdDb = null;
+            } finally {
+                passNext(ACTION.DROP, ref);
+                //If someone is waiting for an empty entry, signal it
+                ref.waitempty.countDown();
+            }
+        } else {
+            passNext(ACTION.SWAP, ref);
+        }
+    }",292-333,0.999554,0.98908776,0.98908776
+org.rrd4j.core.RrdBackend,rrdClose,()V,4,4,100.0%,"protected void rrdClose() throws IOException {
+        try {
+            close();
+        } finally {
+            if (ref != null) {
+                ref.clear();
+            }
+        }
+    }",167-175,0.99844474,0.9890064,0.9890064
+org.rrd4j.core.RrdEnum,set,(Ljava/lang/Enum;)V,4,5,80.0%,"void set(E value) throws IOException {
+        if (!isCachingAllowed()) {
+            writeEnum(value);
+        }
+        // caching allowed
+        else if (cache == null || cache != value) {
+            // update cache
+            writeEnum((cache = value));
+        }
+    }",19-28,0.9956343,0.9888381,0.9888381
+org.rrd4j.core.RrdDef,addDatasource,(Lorg/rrd4j/core/DsDef;)V,3,4,75.0%,"public void addDatasource(DsDef dsDef) {
+        if (dsDefs.contains(dsDef)) {
+            throw new IllegalArgumentException(""Datasource already defined: "" + dsDef.dump());
+        }
+        dsDefs.add(dsDef);
+    }",315-320,0.98080707,0.988597,0.988597
+org.rrd4j.core.RrdDef,addDatasource,(Ljava/lang/String;Lorg/rrd4j/DsType;JDD)V,2,2,100.0%,"public void addDatasource(DsDef dsDef) {
+        if (dsDefs.contains(dsDef)) {
+            throw new IllegalArgumentException(""Datasource already defined: "" + dsDef.dump());
+        }
+        dsDefs.add(dsDef);
+    }",315-320,0.98080707,0.988597,0.988597
+org.rrd4j.core.RrdBackendFactory,getDefaultFactory,()Lorg/rrd4j/core/RrdBackendFactory;,3,3,100.0%,"public static synchronized RrdBackendFactory getDefaultFactory() {
+        if (!activeFactories.isEmpty()) {
+            return activeFactories.get(0);
+        } else {
+            return Registry.defaultFactory;
+        }
+    }",180-186,0.99670196,0.98793757,0.98793757
+org.rrd4j.core.RrdBackendFactory,checkClosing,()V,4,9,44.4%,"public void checkClosing() {
+        while(true) {
+            ClosingReference ref = (ClosingReference) refQueue.poll();
+            if (ref == null) {
+                break;
+            } else if (ref.backend != null) {
+                try {
+                    ref.backend.close();
+                } catch (IOException e) {
+                }
+            }
+        }
+    }",354-366,0.9984134,0.9865178,0.9865178
+org.rrd4j.core.RrdDouble,set,(D)V,5,6,83.3%,"void set(double value) throws IOException {
+        if (!isCachingAllowed()) {
+            writeDouble(value);
+        }
+        // caching allowed
+        else if (!cached || !Util.equal(cache, value)) {
+            // update cache
+            writeDouble(cache = value);
+            cached = true;
+        }
+    }",17-27,0.9956103,0.9847943,0.9847943
+org.rrd4j.core.RrdDbPool,passNext,(Lorg/rrd4j/core/RrdDbPool$ACTION;Lorg/rrd4j/core/RrdDbPool$RrdEntry;)V,17,20,85.0%,"private void passNext(ACTION a, RrdEntry e) {
+        if (e == null) {
+            return;
+        }
+        RrdEntry o = null;
+        switch (a) {
+        case SWAP:
+            o = pool.put(e.uri, e);
+            break;
+        case DROP:
+            o = pool.remove(e.uri);
+            usage.release();
+            assert o == null || o.placeholder;
+            if (waitFull.get()) {
+                try {
+                    usageWLock.lockInterruptibly();
+                    fullCondition.signalAll();
+                } catch (InterruptedException e1) {
+                    // Lost slot available notification
+                    Thread.currentThread().interrupt();
+                } finally {
+                    if (usageWLock.isHeldByCurrentThread()) {
+                        usageWLock.unlock();
+                    }
+                }
+            }
+            break;
+        }
+        assert o != e : String.format(""Same entry, action=%s, entry=%s\n"", a, e);
+        assert o == null || ((e.placeholder && ! o.placeholder) || (o.placeholder && ! e.placeholder)) : String.format(""Inconsistent entry, action=%s, in=%s out=%s\n"", a, e, o);
+        //task finished, waiting on a place holder can go on
+        e.lock.unlock();
+    }",249-281,0.9978722,0.9842053,0.9842053
+org.rrd4j.core.RrdString,set,(Ljava/lang/String;)V,4,5,80.0%,"void set(String value) throws IOException {
+        if (!isCachingAllowed()) {
+            writeString(value);
+        }
+        // caching allowed
+        else if (cache == null || !cache.equals(value)) {
+            // update cache
+            writeString(cache = value);
+        }
+    }",16-25,0.9938966,0.98151165,0.98151165
+org.rrd4j.core.RrdBackendFactory,buildGenericUri,(Ljava/lang/String;)Ljava/net/URI;,11,17,64.7%,"public static URI buildGenericUri(String rrdpath) {
+        Matcher urimatcher = URIPATTERN.matcher(rrdpath);
+        if (urimatcher.matches()) {
+            String scheme = urimatcher.group(""scheme"");
+            String authority = urimatcher.group(""authority"");
+            String path = urimatcher.group(""path"");
+            String query = urimatcher.group(""query"");
+            String fragment = urimatcher.group(""fragment"");
+            try {
+                // If scheme is a single letter, it's not a scheme, but a windows path
+                if (scheme != null && scheme.length() == 1) {
+                    return new File(rrdpath).toURI();
+                }
+                // A scheme and a not absolute path, it's an opaque URI
+                if (scheme != null && path.charAt(0) != '/') {
+                    return new URI(scheme, path, query);
+                }
+                // A relative file was given, ensure that it's OK if it was on a non-unix plateform
+                if (File.separatorChar != '/' && scheme == null) {
+                    path = path.replace(File.separatorChar, '/');
+                }
+                return new URI(scheme, authority, path, query, fragment);
+            } catch (URISyntaxException ex) {
+                throw new IllegalArgumentException(ex.getMessage(), ex);
+            }
+        }
+        throw new IllegalArgumentException(""Not an URI pattern"");
+    }",281-308,0.99522614,0.97998667,0.97998667
+org.rrd4j.core.RrdFileBackendFactory,getPath,(Ljava/net/URI;)Ljava/lang/String;,3,5,60.0%,"@Override
+    public String getPath(URI uri) {
+        if (uri.isOpaque()) {
+            return uri.getSchemeSpecificPart();
+        } else if (uri.isAbsolute()) {
+            return Paths.get(uri).normalize().toString();
+        } else {
+            return uri.getPath();
+        }
+    }",67-76,0.99121386,0.97864366,0.97864366
+org.rrd4j.core.RrdBackend,getIntBytes,(I)[B,6,6,100.0%,"private static byte[] getIntBytes(int value) {
+        byte[] b = new byte[4];
+        b[0] = (byte) ((value >>> 24) & 0xFF);
+        b[1] = (byte) ((value >>> 16) & 0xFF);
+        b[2] = (byte) ((value >>> 8) & 0xFF);
+        b[3] = (byte) ((value >>> 0) & 0xFF);
+        return b;
+    }",383-390,0.9913249,0.97748786,0.97748786
+org.rrd4j.core.RrdDb$Builder,build,()Lorg/rrd4j/core/RrdDb;,5,21,23.8%,"public RrdDb build() throws IOException {
+            if (rrdDef != null) {
+                factory = checkFactory(rrdDef.getUri(), factory);
+                if (usePool) {
+                    return resolvePool(pool).requestRrdDb(rrdDef, factory);
+                } else {
+                    return new RrdDb(rrdDef, factory, pool);
+                }
+            } else if (path != null || uri != null) {
+                URI rrdUri = buildUri(path, uri, factory);
+                factory = checkFactory(rrdUri, factory);
+                rrdUri = factory.getCanonicalUri(rrdUri);
+                if (!factory.canStore(rrdUri)) {
+                    throw new IllegalArgumentException(""Given a factory incompatible with the URI"");
+                }
+                if (importer == null && externalPath == null) {
+                    if (usePool) {
+                        return resolvePool(pool).requestRrdDb(rrdUri, factory);
+                    } else {
+                        return new RrdDb(null, rrdUri, readOnly, factory, pool);
+                    }
+                } else {
+                    try (DataImporter rrdImporter = resoleImporter(externalPath, importer)) {
+                        if (usePool) {
+                            return resolvePool(pool).requestRrdDb(rrdUri, factory, importer);
+                        } else {
+                            return new RrdDb(null, rrdUri, null, rrdImporter, factory, pool);
+                        }
+                    }
+                }
+            } else {
+                throw new IllegalArgumentException(""Incomplete builder definition"");
+            }
+        }",75-108,0.9944402,0.97746193,0.97746193
+org.rrd4j.core.RrdLong,get,()J,3,6,50.0%,"long get() throws IOException {
+        if (!isCachingAllowed()) {
+            return readLong();
+        }
+        else {
+            if (!cached) {
+                cache = readLong();
+                cached = true;
+            }
+            return cache;
+        }
+    }",29-40,0.99504936,0.9772524,0.9772524
+org.rrd4j.core.RrdLong,set,(J)V,5,6,83.3%,"void set(long value) throws IOException {
+        if (!isCachingAllowed()) {
+            writeLong(value);
+        }
+        // caching allowed
+        else if (!cached || cache != value) {
+            // update cache
+            writeLong(cache = value);
+            cached = true;
+        }
+    }",17-27,0.99277174,0.9761734,0.9761734
+org.rrd4j.core.RrdDb$Builder,checkFactory,(Ljava/net/URI;Lorg/rrd4j/core/RrdBackendFactory;)Lorg/rrd4j/core/RrdBackendFactory;,2,3,66.7%,"private static RrdBackendFactory checkFactory(URI uri, RrdBackendFactory factory) {
+            if (factory == null) {
+                return RrdBackendFactory.findFactory(uri);
+            } else {
+                return factory;
+            }
+        }",277-283,0.9932894,0.97508395,0.97508395
+org.rrd4j.core.RrdBackend,getLongBytes,(J)[B,10,10,100.0%,"private static byte[] getLongBytes(long value) {
+        byte[] b = new byte[8];
+        b[0] = (byte) ((int) (value >>> 56) & 0xFF);
+        b[1] = (byte) ((int) (value >>> 48) & 0xFF);
+        b[2] = (byte) ((int) (value >>> 40) & 0xFF);
+        b[3] = (byte) ((int) (value >>> 32) & 0xFF);
+        b[4] = (byte) ((int) (value >>> 24) & 0xFF);
+        b[5] = (byte) ((int) (value >>> 16) & 0xFF);
+        b[6] = (byte) ((int) (value >>> 8) & 0xFF);
+        b[7] = (byte) ((int) (value >>> 0) & 0xFF);
+        return b;
+    }",392-403,0.98893917,0.9745827,0.9745827
+org.rrd4j.core.RrdDbPool,getEntry,(Ljava/net/URI;Z)Lorg/rrd4j/core/RrdDbPool$RrdEntry;,15,29,51.7%,"private RrdEntry getEntry(URI uri, boolean cancreate) throws InterruptedException {
+        RrdEntry ref = null;
+        try {
+            CompletableFuture<RrdEntry> holder = new CompletableFuture<>();
+            do {
+                try {
+                    ref = pool.compute(uri, (u, e) -> {
+                        try {
+                            if (e == null) {
+                                if (cancreate) {
+                                    usageRLock.lockInterruptibly();
+                                    try {
+                                        if (! usage.tryAcquire()) {
+                                            throw new PoolFullException();
+                                        } else {
+                                            RrdEntry r = new RrdEntry(u);
+                                            holder.complete(r);
+                                            r.lock.lock();
+                                            return new RrdEntry(r);
+                                        }
+                                    } finally {
+                                        usageRLock.unlock();
+                                    }
+                                } else {
+                                    throw new IllegalStateException(""Unknown URI in pool: "" + u);
+                                }
+                            } else {
+                                if (e.placeholder) {
+                                    return e;
+                                } else {
+                                    e.lock.lock();
+                                    holder.complete(e);
+                                    return new RrdEntry(e);
+                                }
+                            }
+                        } catch (InterruptedException ex) {
+                            holder.completeExceptionally(ex);
+                            return null;
+                        }
+                    });
+                } catch (PoolFullException e) {
+                    ref = null;
+                    try {
+                        usageWLock.lockInterruptibly();
+                        waitFull.set(true);
+                        fullCondition.await();
+                    } catch (InterruptedException ex) {
+                        holder.completeExceptionally(ex);
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        if (usageWLock.isHeldByCurrentThread()) {
+                            waitFull.set(false);
+                            usageWLock.unlock();
+                        }
+                    }
+                }
+                if (ref != null && !holder.isDone()) {
+                    // Wait for a signal from the active entry, it's available
+                    ref.lock.lockInterruptibly();
+                    ref.lock.unlock();
+                }
+            } while (! holder.isDone());
+            return holder.get();
+        } catch (ExecutionException e) {
+            InterruptedException ex = (InterruptedException) e.getCause();
+            Thread.currentThread().interrupt();
+            throw ex;
+        } catch (InterruptedException | RuntimeException e) {
+            // Oups we were interrupted, put everything back and go away
+            passNext(ACTION.SWAP, ref);
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw e;
+        }
+    }",168-243,0.992333,0.9742692,0.9742692
+org.rrd4j.core.RrdInt,get,()I,3,6,50.0%,"int get() throws IOException {
+        if (!isCachingAllowed()) {
+            return readInt();
+        }
+        else {
+            if (!cached) {
+                cache = readInt();
+                cached = true;
+            }
+            return cache;
+        }
+    }",29-40,0.9931841,0.9740048,0.9740048
+org.rrd4j.core.RrdDb$Builder,setPool,(Lorg/rrd4j/core/RrdDbPool;)Lorg/rrd4j/core/RrdDb$Builder;,3,3,100.0%,"public Builder setPool(RrdDbPool pool) {
+            this.pool = pool;
+            this.usePool = pool != null;
+            return this;
+        }",206-210,0.97834426,0.97376823,0.97376823
+org.rrd4j.core.Header,getVersion,()I,2,6,33.3%,"public int getVersion() throws IOException {
+        if(version < 0) {
+            for(int i=0; i < VERSIONS.length; i++) {
+                if(signature.get().endsWith(VERSIONS[i])) {
+                    version = i + 1;
+                    break;
+                }
+            }
+        }
+        return version;
+    }",205-215,0.9919953,0.9728817,0.9728817
+org.rrd4j.core.RrdBackendFactory,getBackend,(Lorg/rrd4j/core/RrdDb;Ljava/net/URI;Z)Lorg/rrd4j/core/RrdBackend;,4,4,100.0%,"RrdBackend getBackend(RrdDb rrdDb, String path, boolean readOnly) throws IOException {
+        checkClosing();
+        RrdBackend backend = open(path, readOnly);
+        backend.done(this, new ClosingReference(rrdDb, backend, refQueue));
+        return backend;
+    }",499-504,0.9505585,0.96870255,0.96870255
+org.rrd4j.core.RrdInt,set,(I)V,5,6,83.3%,"void set(int value) throws IOException {
+        if (!isCachingAllowed()) {
+            writeInt(value);
+        }
+        // caching allowed
+        else if (!cached || cache != value) {
+            // update cache
+            writeInt(cache = value);
+            cached = true;
+        }
+    }",17-27,0.987898,0.9679978,0.9679978
+org.rrd4j.core.RrdDb$Builder,setRrdDef,(Lorg/rrd4j/core/RrdDef;)Lorg/rrd4j/core/RrdDb$Builder;,7,7,100.0%,"public Builder setRrdDef(RrdDef rrdDef) {
+            this.rrdDef = rrdDef;
+            this.importer = null;
+            this.externalPath = null;
+            this.path = null;
+            this.uri = null;
+            this.readOnly = false;
+            return this;
+        }",267-275,0.9884509,0.9678904,0.9678904
+org.rrd4j.core.RrdDbPool,waitEmpty,(Ljava/net/URI;)Lorg/rrd4j/core/RrdDbPool$RrdEntry;,3,10,30.0%,"private RrdEntry waitEmpty(URI uri) throws InterruptedException {
+        RrdEntry ref = getEntry(uri, true);
+        try {
+            while (ref.count != 0) {
+                //Not empty, give it back, but wait for signal
+                passNext(ACTION.SWAP, ref);
+                ref.waitempty.await();
+                ref = getEntry(uri, true);
+            }
+            return ref;
+        } catch (InterruptedException e) {
+            passNext(ACTION.SWAP, ref);
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+    }",383-398,0.98428947,0.95981616,0.95981616
+org.rrd4j.core.Util,getTime,()J,1,1,100.0%,"public static long getTime() {
+        return (System.currentTimeMillis() + 500L) / 1000L;
+    }",91-93,0.9359893,0.9549019,0.9549019
+org.rrd4j.core.RrdBackend,getUri,()Ljava/net/URI;,1,1,100.0%,"public URI getUri() {
+        return factory.getUri(path);
+    }",114-116,0.93129116,0.9548012,0.9548012
+org.rrd4j.core.Datasource,getRrdAllocator,()Lorg/rrd4j/core/RrdAllocator;,1,1,100.0%,"public RrdAllocator getRrdAllocator() {
+        return parentDb.getRrdAllocator();
+    }",475-477,0.92513084,0.9514208,0.9514208
+org.rrd4j.core.Header,getRrdAllocator,()Lorg/rrd4j/core/RrdAllocator;,1,1,100.0%,"public RrdAllocator getRrdAllocator() {
+        return parentDb.getRrdAllocator();
+    }",236-238,0.92513084,0.9514208,0.9514208
+org.rrd4j.core.Archive,getRrdAllocator,()Lorg/rrd4j/core/RrdAllocator;,1,1,100.0%,"public RrdAllocator getRrdAllocator() {
+        return parentDb.getRrdAllocator();
+    }",416-418,0.92513084,0.9514208,0.9514208
+org.rrd4j.core.ArcState,getRrdAllocator,()Lorg/rrd4j/core/RrdAllocator;,1,1,100.0%,"public RrdAllocator getRrdAllocator() {
+        return parentArc.getRrdAllocator();
+    }",106-108,0.9243862,0.9508218,0.9508218
+org.rrd4j.core.RrdRandomAccessFileBackend,getLength,()J,1,1,100.0%,"@Override
+    public long getLength() throws IOException {
+        return rafile.length();
+    }",74-77,0.9281955,0.9500977,0.9500977
+org.rrd4j.core.Archive,getRrdBackend,()Lorg/rrd4j/core/RrdBackend;,1,1,100.0%,"public RrdBackend getRrdBackend() {
+        return parentDb.getRrdBackend();
+    }",407-409,0.92147624,0.94793725,0.94793725
+org.rrd4j.core.Datasource,getRrdBackend,()Lorg/rrd4j/core/RrdBackend;,1,1,100.0%,"public RrdBackend getRrdBackend() {
+        return parentDb.getRrdBackend();
+    }",466-468,0.92147624,0.94793725,0.94793725
+org.rrd4j.core.Header,getRrdBackend,()Lorg/rrd4j/core/RrdBackend;,1,1,100.0%,"public RrdBackend getRrdBackend() {
+        return parentDb.getRrdBackend();
+    }",195-197,0.92147624,0.94793725,0.94793725
+org.rrd4j.core.RrdRandomAccessFileBackendFactory,open,(Ljava/lang/String;Z)Lorg/rrd4j/core/RrdBackend;,1,1,100.0%,"protected RrdBackend open(String path, boolean readOnly) throws IOException {
+        return new RrdRandomAccessFileBackend(path, readOnly);
+    }",18-20,0.9176101,0.9440656,0.9440656
+org.rrd4j.core.ArcState,getRrdBackend,()Lorg/rrd4j/core/RrdBackend;,1,1,100.0%,"public RrdBackend getRrdBackend() {
+        return parentArc.getRrdBackend();
+    }",97-99,0.9164737,0.94332856,0.94332856
+org.rrd4j.core.RrdBackend,getDoubleBytes,(D)[B,1,1,100.0%,"private static byte[] getDoubleBytes(double value) {
+        return getLongBytes(Double.doubleToLongBits(value));
+    }",405-407,0.9143009,0.9416132,0.9416132
+org.rrd4j.core.RrdRandomAccessFileBackend,setLength,(J)V,2,2,100.0%,"@Override
+    protected void setLength(long length) throws IOException {
+        rafile.setLength(length);
+    }",85-88,0.91518974,0.94129324,0.94129324
+org.rrd4j.core.RrdBackend,isCachingAllowed,()Z,1,1,100.0%,"protected boolean isCachingAllowed() {
+        return factory.cachingAllowed;
+    }",186-188,0.9135007,0.9363575,0.9363575
+org.rrd4j.core.RrdBackend,writeLong,(JJ)V,2,2,100.0%,"protected void writeLong(long offset, long value) throws IOException {
+        write(offset, getLongBytes(value));
+    }",213-215,0.9076961,0.9315798,0.9315798
+org.rrd4j.core.RrdAllocator,allocate,(J)J,3,3,100.0%,"long allocate(long byteCount) {
+        long pointer = allocationPointer;
+        allocationPointer += byteCount;
+        return pointer;
+    }",15-19,0.918842,0.928605,0.928605
+org.rrd4j.core.Archive,getArcStep,()J,1,1,100.0%,"public long getArcStep() throws IOException {
+        return parentDb.getHeader().getStep() * steps.get();
+    }",96-98,0.897492,0.92763424,0.92763424
+org.rrd4j.core.RrdBackend,writeInt,(JI)V,2,2,100.0%,"protected void writeInt(long offset, int value) throws IOException {
+        write(offset, getIntBytes(value));
+    }",209-211,0.9013675,0.92691046,0.92691046
+org.rrd4j.core.RrdDef,getArcDefs,()[Lorg/rrd4j/core/ArcDef;,1,1,100.0%,"public ArcDef[] getArcDefs() {
+        return arcDefs.toArray(new ArcDef[0]);
+    }",534-536,0.8975941,0.9261677,0.9261677
+org.rrd4j.core.RrdBackend,writeDouble,(JD)V,2,2,100.0%,"protected void writeDouble(long offset, double value) throws IOException {
+        write(offset, getDoubleBytes(value));
+    }",217-219,0.89870024,0.9241613,0.9241613
+org.rrd4j.core.RrdBackend,writeDouble,(JDI)V,14,14,100.0%,"protected void writeDouble(long offset, double value) throws IOException {
+        write(offset, getDoubleBytes(value));
+    }",217-219,0.89870024,0.9241613,0.9241613
+org.rrd4j.core.RrdDbPool,requestRrdDb,(Lorg/rrd4j/core/RrdDef;Lorg/rrd4j/core/RrdBackendFactory;)Lorg/rrd4j/core/RrdDb;,7,14,50.0%,"public RrdDb requestRrdDb(String path) throws IOException {
+        return requestRrdDb(defaultFactory.getUri(path), defaultFactory);
+    }",351-353,0.8917453,0.923221,0.923221
+org.rrd4j.core.Util,normalize,(JJ)J,1,1,100.0%,"public static long normalize(long timestamp, long step) {
+        return timestamp - timestamp % step;
+    }",114-116,0.9034919,0.92013997,0.92013997
+org.rrd4j.core.Header,getLastUpdateTime,()J,1,1,100.0%,"public long getLastUpdateTime() throws IOException {
+        return lastUpdateTime.get();
+    }",124-126,0.89384204,0.9196023,0.9196023
+org.rrd4j.core.RrdDef,getDsDefs,()[Lorg/rrd4j/core/DsDef;,1,1,100.0%,"public DsDef[] getDsDefs() {
+        return dsDefs.toArray(new DsDef[0]);
+    }",525-527,0.8845648,0.91635144,0.91635144
+org.rrd4j.core.RrdDb$Builder,setPoolInternal,(Lorg/rrd4j/core/RrdDbPool;)Lorg/rrd4j/core/RrdDb$Builder;,3,3,100.0%,"Builder setPoolInternal(RrdDbPool pool) {
+            this.pool = pool;
+            this.usePool = false;
+            return this;
+        }",217-221,0.9347036,0.91628885,0.91628885
+org.rrd4j.core.RrdPrimitive,writeLong,(J)V,2,2,100.0%,"final void writeLong(long value) throws IOException {
+        backend.writeLong(pointer, value);
+    }",49-51,0.88848084,0.91580117,0.91580117
+org.rrd4j.core.RrdDef,getUri,()Ljava/net/URI;,1,1,100.0%,"public URI getUri() {
+        return uri;
+    }",215-217,0.8890785,0.9144929,0.9144929
+org.rrd4j.core.RrdPrimitive,writeEnum,(Ljava/lang/Enum;)V,2,2,100.0%,"protected final <E extends Enum<E>> void writeEnum(E value) throws IOException {
+        writeString(value.name());
+    }",107-109,0.8851516,0.9141877,0.9141877
+org.rrd4j.core.RrdDef,hasDatasources,()Z,1,1,100.0%,"public boolean hasDatasources() {
+        return !dsDefs.isEmpty();
+    }",850-852,0.8873819,0.91412544,0.91412544
+org.rrd4j.core.DsDef,getHeartbeat,()J,1,1,100.0%,"public long getHeartbeat() {
+        return heartbeat;
+    }",96-98,0.8934591,0.9134059,0.9134059
+org.rrd4j.core.RrdPrimitive,isCachingAllowed,()Z,1,1,100.0%,"final boolean isCachingAllowed() {
+        return cachingAllowed;
+    }",111-113,0.8914982,0.9122957,0.9122957
+org.rrd4j.core.RrdPrimitive,writeString,(Ljava/lang/String;)V,2,2,100.0%,"final void writeString(String value) throws IOException {
+        backend.writeString(pointer, value);
+    }",90-92,0.8833058,0.9122952,0.9122952
+org.rrd4j.core.RrdPrimitive,writeDouble,(D)V,2,2,100.0%,"final void writeDouble(double value) throws IOException {
+        backend.writeDouble(pointer, value);
+    }",67-69,0.8814862,0.9107832,0.9107832
+org.rrd4j.core.RrdPrimitive,writeDouble,(IDI)V,3,3,100.0%,"final void writeDouble(double value) throws IOException {
+        backend.writeDouble(pointer, value);
+    }",67-69,0.8814862,0.9107832,0.9107832
+org.rrd4j.core.RrdPrimitive,writeInt,(I)V,2,2,100.0%,"final void writeInt(int value) throws IOException {
+        backend.writeInt(pointer, value);
+    }",41-43,0.8815398,0.9106918,0.9106918
+org.rrd4j.core.Header,getDsCount,()I,1,1,100.0%,"public int getDsCount() throws IOException {
+        return dsCount.get();
+    }",144-146,0.8800998,0.9076067,0.9076067
+org.rrd4j.core.ArcDef,getConsolFun,()Lorg/rrd4j/ConsolFun;,1,1,100.0%,"public ConsolFun getConsolFun() {
+        return consolFun;
+    }",63-65,0.8762438,0.90733624,0.90733624
+org.rrd4j.core.DsDef,getMaxValue,()D,1,1,100.0%,"public double getMaxValue() {
+        return maxValue;
+    }",114-116,0.8841417,0.9070538,0.9070538
+org.rrd4j.core.RrdDbPool,requestEmpty,(Ljava/net/URI;)Lorg/rrd4j/core/RrdDbPool$RrdEntry;,1,1,100.0%,"private RrdEntry requestEmpty(URI uri) throws InterruptedException {
+        return waitEmpty(uri);
+    }",407-409,0.8757064,0.9070476,0.9070476
+org.rrd4j.core.ArcDef,getXff,()D,1,1,100.0%,"public double getXff() {
+        return xff;
+    }",72-74,0.87836623,0.9039855,0.9039855
+org.rrd4j.core.RrdRandomAccessFileBackend,close,()V,2,2,100.0%,"protected void close() throws IOException {
+        rafile.close();
+    }",35-37,0.8764744,0.9032683,0.9032683
+org.rrd4j.core.RrdDef,getStartTime,()J,1,1,100.0%,"public long getStartTime() {
+        return startTime;
+    }",224-226,0.8802773,0.89814,0.89814
+org.rrd4j.core.DsDef,getDsType,()Lorg/rrd4j/DsType;,1,1,100.0%,"public DsType getDsType() {
+        return dsType;
+    }",87-89,0.86723167,0.89726204,0.89726204
+org.rrd4j.core.RrdBackend,done,(Lorg/rrd4j/core/RrdBackendFactory;Ljava/lang/ref/PhantomReference;)V,3,3,100.0%,"void done(RrdBackendFactory factory, PhantomReference<RrdDb> ref) {
+        this.factory = factory;
+        this.ref = ref;
+    }",88-91,0.87606823,0.89681387,0.89681387
+org.rrd4j.core.RrdBackend,getFactory,()Lorg/rrd4j/core/RrdBackendFactory;,1,1,100.0%,"public RrdBackendFactory getFactory() {
+        return factory;
+    }",96-98,0.86752003,0.89545083,0.89545083
+org.rrd4j.core.RrdDbPool,getOpenFileCount,()I,1,1,100.0%,"public int getOpenFileCount() {
+        return pool.size();
+    }",136-138,0.8700581,0.8945946,0.8945946
+org.rrd4j.core.RrdDef,getStep,()J,1,1,100.0%,"public long getStep() {
+        return step;
+    }",233-235,0.8763952,0.8941124,0.8941124
+org.rrd4j.core.Header,getStep,()J,1,1,100.0%,"public long getStep() throws IOException {
+        return step.get();
+    }",134-136,0.86737144,0.8929657,0.8929657
+org.rrd4j.core.RrdDef,hasArchives,()Z,1,1,100.0%,"public boolean hasArchives() {
+        return !arcDefs.isEmpty();
+    }",859-861,0.86756927,0.8924444,0.8924444
+org.rrd4j.core.DsDef,getMinValue,()D,1,1,100.0%,"public double getMinValue() {
+        return minValue;
+    }",105-107,0.86577475,0.8896673,0.8896673
+org.rrd4j.core.RrdDef,getDsCount,()I,1,1,100.0%,"public int getDsCount() {
+        return dsDefs.size();
+    }",543-545,0.85603505,0.8820379,0.8820379
+org.rrd4j.core.ArcDef,getSteps,()I,1,1,100.0%,"public int getSteps() {
+        return steps;
+    }",81-83,0.86614907,0.8816318,0.8816318
+org.rrd4j.core.RrdDef,getArcCount,()I,1,1,100.0%,"public int getArcCount() {
+        return arcDefs.size();
+    }",552-554,0.85833365,0.88038844,0.88038844
+org.rrd4j.core.Archive,getParentDb,()Lorg/rrd4j/core/RrdDb;,1,1,100.0%,"RrdDb getParentDb() {
+        return parentDb;
+    }",123-125,0.8465992,0.87681466,0.87681466
+org.rrd4j.core.ArcDef,getRows,()I,1,1,100.0%,"public int getRows() {
+        return rows;
+    }",90-92,0.85430086,0.8698738,0.8698738
+org.rrd4j.core.RrdDoubleMatrix,getRows,()I,1,1,100.0%,"public int getRows() {
+        return rows;
+    }",76-78,0.85430086,0.8698738,0.8698738
+org.rrd4j.core.RrdRandomAccessFileBackend,write,(J[B)V,3,3,100.0%,"protected void write(long offset, byte[] b) throws IOException {
+        rafile.seek(offset);
+        rafile.write(b);
+    }",46-49,0.8351874,0.8597705,0.8597705
+org.rrd4j.core.RrdDef,getEstimatedSize,()J,10,10,100.0%,"public long getEstimatedSize() {
+        int dsCount = dsDefs.size();
+        int arcCount = arcDefs.size();
+        int rowsCount = 0;
+        for (ArcDef arcDef : arcDefs) {
+            rowsCount += arcDef.getRows();
+        }
+        String[] dsNames = new String[dsCount];
+        for (int i = 0; i < dsNames.length ; i++) {
+            dsNames[i] = dsDefs.get(i).getDsName();
+        }
+        return calculateSize(dsCount, arcCount, rowsCount, dsNames);
+    }",747-759,0.89994955,0.8558918,0.8558918
+org.rrd4j.core.RrdDef,getVersion,()I,1,1,100.0%,"public int getVersion() {
+        return version;
+    }",242-244,0.8028389,0.81331533,0.81331533
+org.rrd4j.core.DsDef,getDsName,()Ljava/lang/String;,1,1,100.0%,"public String getDsName() {
+        return dsName;
+    }",78-80,0.70359683,0.72086006,0.72086006
+org.rrd4j.core.RrdDb$Builder,resolvePool,(Lorg/rrd4j/core/RrdDbPool;)Lorg/rrd4j/core/RrdDbPool;,1,1,100.0%,"private static RrdDbPool resolvePool(RrdDbPool pool) {
+            return pool != null ? pool : RrdDbPool.getInstance();
+        }",311-313,0.62592536,0.64719725,0.64719725
+org.rrd4j.core.RrdDb$Builder,setBackendFactory,(Lorg/rrd4j/core/RrdBackendFactory;)Lorg/rrd4j/core/RrdDb$Builder;,2,2,100.0%,"public Builder setBackendFactory(RrdBackendFactory factory) {
+            this.factory = factory;
+            return this;
+        }",160-163,-0.72285205,-0.7557758,-0.7557758
+org.rrd4j.core.RrdDb$Builder,usePool,()Lorg/rrd4j/core/RrdDb$Builder;,2,2,100.0%,"public Builder usePool() {
+            this.usePool = true;
+            return this;
+        }",195-198,-0.8958498,-0.9207973,-0.9207973

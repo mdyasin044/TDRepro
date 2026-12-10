@@ -1,0 +1,21 @@
+Failure
+"[ERROR] org.apache.commons.lang3.AnnotationUtilsTest.testHashCode -- Time elapsed: 666.0 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: execution timed out after 666000 ms
+	... (8 test-framework frames trimmed)
+	at org.apache.commons.lang3.AnnotationUtilsTest.testHashCode(AnnotationUtilsTest.java:463)
+	... (1 test-framework frames trimmed)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+Caused by: org.junit.jupiter.api.AssertTimeoutPreemptively$ExecutionTimeoutException: Execution timed out in thread junit-timeout-thread-1
+	at java.base@17.0.21.1/java.lang.Thread.sleep(Native Method)
+	at app//edu.utexas.ece.flakesync.agent.Utility.delay(Utility.java:80)
+	at app//org.apache.commons.lang3.AnnotationUtils.hashMember(AnnotationUtils.java:272)
+	at app//org.apache.commons.lang3.AnnotationUtils.hashCode(AnnotationUtils.java:248)
+	at app//org.apache.commons.lang3.AnnotationUtils.hashMember(AnnotationUtils.java:270)
+	at app//org.apache.commons.lang3.AnnotationUtils.hashCode(AnnotationUtils.java:248)
+	at app//org.apache.commons.lang3.AnnotationUtilsTest.lambda$testHashCode$2(AnnotationUtilsTest.java:469)
+	at app//org.apache.commons.lang3.AnnotationUtilsTest$$Lambda$418/0x0000730de00cb6f0.execute(Unknown Source)
+	... (1 test-framework frames trimmed)
+	at java.base@17.0.21.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base@17.0.21.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	... (1 test-framework frames trimmed)"

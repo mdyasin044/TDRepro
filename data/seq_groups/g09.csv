@@ -1,0 +1,2 @@
+id,slug,commit,module,test
+1005,oracle/oci-java-sdk,2e9982f268420efd4010d8dc8370e9d9ade67ec2,bmc-objectstorage/bmc-objectstorage-extensions,com.oracle.bmc.objectstorage.transfer.ProgressTrackerTest#multipartUploadProgressTrackerFactory_simulateRealLifeScenario

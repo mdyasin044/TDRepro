@@ -1,0 +1,38 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+ro.pippo.session.hazelcast.HazelcastSessionDataStorage,get,(Ljava/lang/String;)Lro/pippo/session/SessionData;,1,1,100.0%,"@Override
+    public SessionData get(String sessionId) {
+        return this.sessions.get(sessionId);
+    }",76-79,0.9198418,0.9943475,0.9943475
+ro.pippo.session.hazelcast.HazelcastSessionDataStorage,save,(Lro/pippo/session/SessionData;)V,2,2,100.0%,"@Override
+    public void save(SessionData sessionData) {
+        this.sessions.put(sessionData.getId(), sessionData);
+    }",71-74,0.9156116,0.9927576,0.9927576
+ro.pippo.session.DefaultSessionData,get,(Ljava/lang/String;)Ljava/lang/Object;,1,1,100.0%,"@SuppressWarnings(""unchecked"")
+    public <T> T get(String name) {
+        return (T) attributes.get(name);
+    }",55-58,0.8828914,0.9926949,0.9926949
+ro.pippo.session.hazelcast.HazelcastSessionDataStorage,create,()Lro/pippo/session/SessionData;,1,1,100.0%,"@Override
+    public SessionData create() {
+        return new DefaultSessionData();
+    }",66-69,0.90061724,0.98884517,0.98884517
+ro.pippo.session.DefaultSessionData,equals,(Ljava/lang/Object;)Z,4,4,100.0%,"@Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+
+        SessionData that = (SessionData) o;
+
+        return id.equals(that.getId());
+    }",125-133,0.9641691,0.98047155,0.98047155
+ro.pippo.session.DefaultSessionData,getId,()Ljava/lang/String;,1,1,100.0%,"@Override
+    public String getId() {
+        return id;
+    }",50-53,0.9045144,0.9686595,0.9686595
+ro.pippo.session.DefaultSessionData,put,(Ljava/lang/String;Ljava/lang/Object;)V,3,4,75.0%,"@Override
+    public void put(String name, Object value) {
+        if (value == null) {
+            remove(name);
+        } else {
+            attributes.put(name, value);
+        }
+    }",65-72,0.9967632,0.9090185,0.9090185

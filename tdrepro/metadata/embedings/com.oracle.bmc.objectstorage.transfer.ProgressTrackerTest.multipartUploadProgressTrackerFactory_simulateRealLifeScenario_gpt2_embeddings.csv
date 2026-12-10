@@ -1,0 +1,47 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+com.oracle.bmc.objectstorage.transfer.ProgressTracker,invalidateBytesRead,(J)V,3,7,42.9%,"protected void invalidateBytesRead(long invalidByteCount) {
+        if (invalidByteCount > totalBytesRead) {
+            throw new IllegalStateException(
+                    String.format(
+                            ""Cannot invalidate %d bytes when total read bytes is %d"",
+                            invalidByteCount,
+                            totalBytesRead));
+        }
+        totalBytesRead -= invalidByteCount;
+    }",40-49,0.9964456,0.9865316,0.9865316
+com.oracle.bmc.objectstorage.transfer.ProgressTracker,onBytesRead,(J)V,4,9,44.4%,"void onBytesRead(final long bytesRead) {
+        totalBytesRead += bytesRead;
+        if (totalBytesRead < 0 || totalBytesRead > totalBytes) {
+            throw new IllegalStateException(
+                    String.format(
+                            ""IllegalState - bytes read %d causes total bytes read(%d)/total bytes(%d)"",
+                            bytesRead,
+                            totalBytesRead,
+                            totalBytes));
+        }
+        progressReporter.onProgress(totalBytesRead, totalBytes);
+    }",22-33,0.9970888,0.98607755,0.98607755
+com.oracle.bmc.objectstorage.transfer.ProgressTrackerFactory$MultiPartUploadProgressTrackerFactory$SubProgressTracker,reset,()Lcom/oracle/bmc/objectstorage/transfer/ProgressTracker;,4,4,100.0%,"@Override
+            ProgressTracker reset() {
+                synchronized (rootProgressTracker) {
+                    rootProgressTracker.invalidateBytesRead(getTotalBytesRead());
+                }
+                return super.reset();
+            }",87-93,0.9973587,0.98246896,0.98246896
+com.oracle.bmc.objectstorage.transfer.ProgressTrackerFactory$MultiPartUploadProgressTrackerFactory$SubProgressTracker,onBytesRead,(J)V,5,5,100.0%,"@Override
+            void onBytesRead(final long bytesRead) {
+                super.onBytesRead(bytesRead);
+                synchronized (rootProgressTracker) {
+                    rootProgressTracker.onBytesRead(bytesRead);
+                }
+            }",79-85,0.9986197,0.9783544,0.9783544
+com.oracle.bmc.objectstorage.transfer.ProgressTrackerFactory$MultiPartUploadProgressTrackerFactory,getProgressTracker,()Lcom/oracle/bmc/objectstorage/transfer/ProgressTracker;,1,1,100.0%,"@Override
+                ProgressTracker getProgressTracker() {
+                    return null;
+                }",11-14,0.98167133,0.93627334,0.93627334
+com.oracle.bmc.objectstorage.transfer.ProgressTracker,reset,()Lcom/oracle/bmc/objectstorage/transfer/ProgressTracker;,2,2,100.0%,"ProgressTracker reset() {
+        totalBytesRead = 0;
+        return this;
+    }",35-38,0.107280485,0.20245773,0.20245773
+com.oracle.bmc.objectstorage.transfer.ProgressTrackerFactory$MultiPartUploadProgressTrackerFactory$1,onProgress,(JJ)V,1,1,100.0%,"@Override
+                    public void onProgress(long completed, long total) {}",55-56,-0.83547866,-0.8927386,-0.8927386

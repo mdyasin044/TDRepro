@@ -1,0 +1,15 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,from,(Lio/vertx/core/Vertx;Ljava/util/concurrent/CompletableFuture;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,1,1,100.0%,"public static <T> VertxCompletableFuture<T> from(Vertx vertx, CompletableFuture<T> future) {
+    return from(vertx.getOrCreateContext(), future);
+  }",98-100,0.87333107,0.99454087,0.99454087
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,from,(Lio/vertx/core/Context;Ljava/util/concurrent/CompletableFuture;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,3,3,100.0%,"public static <T> VertxCompletableFuture<T> from(Vertx vertx, CompletableFuture<T> future) {
+    return from(vertx.getOrCreateContext(), future);
+  }",98-100,0.87333107,0.99454087,0.99454087
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,thenApply,(Ljava/util/function/Function;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,1,1,100.0%,"@Override
+  public <U> VertxCompletableFuture<U> thenApply(Function<? super T, ? extends U> fn) {
+    return new VertxCompletableFuture<>(context, super.thenApply(fn));
+  }",623-626,0.8776173,0.9938279,0.9938279
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,allOf,(Lio/vertx/core/Vertx;[Ljava/util/concurrent/CompletableFuture;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,2,2,100.0%,"public static VertxCompletableFuture<Void> allOf(Vertx vertx, CompletableFuture<?>... futures) {
+    CompletableFuture<Void> all = CompletableFuture.allOf(futures);
+    return VertxCompletableFuture.from(vertx, all);
+  }",503-506,0.9243989,0.98175746,0.98175746

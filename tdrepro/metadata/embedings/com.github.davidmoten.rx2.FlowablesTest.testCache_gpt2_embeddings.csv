@@ -1,0 +1,12 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+com.github.davidmoten.rx2.internal.flowable.OnSubscribeCacheResettable,reset,()V,2,2,100.0%,"public void reset() {
+        refresh.set(true);
+    }",26-28,0.79565525,0.9663283,0.9663283
+com.github.davidmoten.rx2.flowable.CachedFlowable,reset,()Lcom/github/davidmoten/rx2/flowable/CachedFlowable;,2,2,100.0%,"public CachedFlowable<T> reset() {
+        cache.reset();
+        return this;
+    }",21-24,0.62655574,0.8726199,0.8726199
+com.github.davidmoten.rx2.Flowables$4,run,()V,2,2,100.0%,"@Override
+                    public void run() {
+                        cacheRef.get().reset();
+                    }",232-235,0.97343934,0.7704371,0.7704371

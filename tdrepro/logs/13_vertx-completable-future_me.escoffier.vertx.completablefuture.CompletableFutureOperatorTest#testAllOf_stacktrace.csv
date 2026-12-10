@@ -1,0 +1,5 @@
+Failure
+"[ERROR] me.escoffier.vertx.completablefuture.CompletableFutureOperatorTest.testAllOf -- Time elapsed: 120.2 s <<< ERROR!
+java.util.concurrent.TimeoutException
+	at io.vertx.ext.unit.impl.TestContextImpl.lambda$run$1(TestContextImpl.java:79)
+	... (1 test-framework frames trimmed)"

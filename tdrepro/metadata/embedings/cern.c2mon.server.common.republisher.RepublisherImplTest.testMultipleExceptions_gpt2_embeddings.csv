@@ -1,0 +1,30 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+cern.c2mon.server.common.republisher.RepublisherImpl$PublicationTask,run,()V,18,22,81.8%,"@Override
+    public void run() {
+
+        LOGGER.debug(""Checking for "" + eventName + "" re-publications"");
+        if (!toBePublished.isEmpty()) {
+          LOGGER.info(""Detected "" + eventName +  "" events that failed to be published - will attempt republication of these"");
+          for (T event : Collections.list(toBePublished.keys())) {  //take copy as these tasks also add to this map if publication fails again
+            try {
+              publisher.publish(event);
+              toBePublished.remove(event);
+            } catch (JmsException e) {
+              LOGGER.error(""JMS exception caught while attempting re-publication. Will retry shortly."");
+              totalRepublicationAttempts.incrementAndGet();
+            } catch (Exception e) {
+              LOGGER.error(""Unexpected exception caught while checking for failed "" + eventName + "" publications: this event will not be re-published"", e);
+              totalRepublicationAttempts.incrementAndGet();
+              toBePublished.remove(event);
+            }
+          }
+        }
+      synchronized (republicatonLock) {
+        if (toBePublished.isEmpty()) {
+          publicationTask = null;
+        } else {
+          LOGGER.debug(""Rescheduling "" + eventName + "" republication task in "" + republicationDelay + "" milliseconds"");
+          timer.schedule(new PublicationTask(), republicationDelay);
+        }
+      }
+    }",130-158,0.94498694,0.8748003,0.8748003

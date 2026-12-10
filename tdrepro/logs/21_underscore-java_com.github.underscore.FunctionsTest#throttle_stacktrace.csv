@@ -1,0 +1,14 @@
+Failure
+"[ERROR] com.github.underscore.FunctionsTest.throttle -- Time elapsed: 3.701 s <<< ERROR!
+org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in com.github.underscore.FunctionsTest that uses java.util.function.Supplier was not fulfilled within 180 milliseconds.
+	at org.awaitility.core.ConditionAwaiter.await(ConditionAwaiter.java:145)
+	at org.awaitility.core.CallableCondition.await(CallableCondition.java:79)
+	at org.awaitility.core.CallableCondition.await(CallableCondition.java:27)
+	at org.awaitility.core.ConditionFactory.until(ConditionFactory.java:902)
+	at org.awaitility.core.ConditionFactory.until(ConditionFactory.java:860)
+	at com.github.underscore.FunctionsTest.throttle(FunctionsTest.java:136)
+	... (28 test-framework frames trimmed)
+Caused by: java.util.concurrent.TimeoutException
+	... (1 test-framework frames trimmed)
+	at org.awaitility.core.ConditionAwaiter.await(ConditionAwaiter.java:91)
+	... 33 more"

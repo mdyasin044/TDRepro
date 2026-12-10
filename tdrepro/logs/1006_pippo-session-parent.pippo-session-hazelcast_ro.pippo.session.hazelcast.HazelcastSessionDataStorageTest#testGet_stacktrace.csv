@@ -1,0 +1,6 @@
+Failure
+"[ERROR] ro.pippo.session.hazelcast.HazelcastSessionDataStorageTest.testGet -- Time elapsed: 11.51 s <<< FAILURE!
+java.lang.AssertionError: expected:<SessionData{id='75d3655ed8e5410aa340bc8f18f642a8', creationTime=1791765153114, lastAccessedTime=1791765153114, maxInactiveInterval=1800, attributes={KEY=VALUE}}> but was:<null>
+	... (4 test-framework frames trimmed)
+	at ro.pippo.session.hazelcast.HazelcastSessionDataStorageTest.testGet(HazelcastSessionDataStorageTest.java:87)
+	... (26 test-framework frames trimmed)"

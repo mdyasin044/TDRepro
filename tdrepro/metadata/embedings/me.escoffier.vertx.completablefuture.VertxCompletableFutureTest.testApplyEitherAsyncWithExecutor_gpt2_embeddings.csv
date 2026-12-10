@@ -1,0 +1,13 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,applyToEitherAsync,(Ljava/util/concurrent/CompletionStage;Ljava/util/function/Function;Ljava/util/concurrent/Executor;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,1,1,100.0%,"@Override
+  public <U> VertxCompletableFuture<U> applyToEitherAsync(CompletionStage<? extends T> other, Function<? super T, U> fn, Executor executor) {
+    return new VertxCompletableFuture<>(context, super.applyToEitherAsync(other, fn, executor));
+  }",678-681,0.90080535,0.935069,0.935069
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,whenComplete,(Ljava/util/function/BiConsumer;)Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,1,1,100.0%,"@Override
+  public VertxCompletableFuture<T> whenComplete(BiConsumer<? super T, ? super Throwable> action) {
+    return new VertxCompletableFuture<>(context, super.whenComplete(action));
+  }",708-711,0.8836647,0.9212553,0.9212553
+me.escoffier.vertx.completablefuture.VertxCompletableFuture,toCompletableFuture,()Lme/escoffier/vertx/completablefuture/VertxCompletableFuture;,1,1,100.0%,"@Override
+  public VertxCompletableFuture<T> toCompletableFuture() {
+    return this;
+  }",809-812,0.8698234,0.9090693,0.9090693

@@ -1,0 +1,6 @@
+Failure
+"[ERROR] com.github.davidmoten.rx2.ObservablesTest.testCache -- Time elapsed: 5.145 s <<< FAILURE!
+java.lang.AssertionError
+	... (3 test-framework frames trimmed)
+	at com.github.davidmoten.rx2.ObservablesTest.testCache(ObservablesTest.java:66)
+	... (28 test-framework frames trimmed)"

@@ -1,0 +1,8 @@
+Failure
+"shouldBeThreadSafeWhenInitializingProcessor(ro.isdc.wro.extensions.processor.TestRubySassCssProcessor)  Time elapsed: 45.968 sec  <<< ERROR!
+java.util.concurrent.ExecutionException: java.lang.RuntimeException: ro.isdc.wro.WroRuntimeException: java.util.ConcurrentModificationException
+	at ro.isdc.wro.extensions.processor.TestRubySassCssProcessor.shouldBeThreadSafeWhenInitializingProcessor(TestRubySassCssProcessor.java:101)
+Caused by: java.lang.RuntimeException: ro.isdc.wro.WroRuntimeException: java.util.ConcurrentModificationException
+Caused by: ro.isdc.wro.WroRuntimeException: java.util.ConcurrentModificationException
+Caused by: javax.script.ScriptException: java.util.ConcurrentModificationException
+Caused by: java.util.ConcurrentModificationException"

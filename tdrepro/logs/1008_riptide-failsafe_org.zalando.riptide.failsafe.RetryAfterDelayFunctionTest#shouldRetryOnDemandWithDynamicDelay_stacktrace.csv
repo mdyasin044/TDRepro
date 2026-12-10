@@ -1,0 +1,7 @@
+Failure
+"[ERROR] shouldRetryOnDemandWithDynamicDelay(org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest)  Time elapsed: 1.518 s  <<< ERROR!
+org.junit.runners.model.TestTimedOutException: test timed out after 1500 milliseconds
+	at org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest.lambda$shouldRetryOnDemandWithDynamicDelay$0(RetryAfterDelayFunctionTest.java:120)
+	at org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest.time(RetryAfterDelayFunctionTest.java:143)
+	at org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest.atLeast(RetryAfterDelayFunctionTest.java:136)
+	at org.zalando.riptide.failsafe.RetryAfterDelayFunctionTest.shouldRetryOnDemandWithDynamicDelay(RetryAfterDelayFunctionTest.java:115)"

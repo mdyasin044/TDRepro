@@ -1,0 +1,6 @@
+Failure
+"[ERROR] com.github.davidmoten.rx2.FlowablesTest.testCache -- Time elapsed: 5.128 s <<< FAILURE!
+java.lang.AssertionError
+	... (3 test-framework frames trimmed)
+	at com.github.davidmoten.rx2.FlowablesTest.testCache(FlowablesTest.java:69)
+	... (28 test-framework frames trimmed)"

@@ -1,0 +1,20 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+com.cedarsoftware.util.io.LRUCache,put,(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;,3,3,100.0%,"public V put(K key, V value) {
+        lock.writeLock().lock();
+        try {
+            return cache.put(key, value);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }",89-96,0.9626171,0.9272212,0.9272212
+com.cedarsoftware.util.io.LRUCache,get,(Ljava/lang/Object;)Ljava/lang/Object;,3,3,100.0%,"public V get(Object key) {
+        lock.readLock().lock();
+        try {
+            return cache.get(key);
+        } finally {
+            lock.readLock().unlock();
+        }
+    }",80-87,0.9505752,0.89922124,0.89922124
+com.cedarsoftware.util.io.LRUCache$1,removeEldestEntry,(Ljava/util/Map$Entry;)Z,1,1,100.0%,"protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > capacity;
+            }",37-39,-0.6108948,-0.6096694,-0.6096694

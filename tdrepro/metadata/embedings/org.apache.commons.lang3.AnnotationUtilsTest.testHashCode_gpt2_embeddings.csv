@@ -1,0 +1,490 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+org.apache.commons.lang3.AnnotationUtils$1,appendDetail,(Ljava/lang/StringBuffer;Ljava/lang/String;Ljava/lang/Object;)V,3,4,75.0%,"@Override
+        protected void appendDetail(final StringBuffer buffer, final String fieldName, Object value) {
+            if (value instanceof Annotation) {
+                value = AnnotationUtils.toString((Annotation) value);
+            }
+            super.appendDetail(buffer, fieldName, value);
+        }",70-76,0.99234396,0.9934999,0.9934999
+org.apache.commons.lang3.builder.ToStringStyle,appendFieldStart,(Ljava/lang/StringBuffer;Ljava/lang/String;)V,4,4,100.0%,"@Override
+        protected void appendFieldStart(final StringBuffer buffer, final String fieldName) {
+
+            if (fieldName == null) {
+                throw new UnsupportedOperationException(
+                        ""Field names are mandatory when using JsonToStringStyle"");
+            }
+
+            super.appendFieldStart(buffer, FIELD_NAME_QUOTE + StringEscapeUtils.escapeJson(fieldName)
+                    + FIELD_NAME_QUOTE);
+        }",389-399,0.9953287,0.99317783,0.99317783
+org.apache.commons.lang3.builder.ToStringStyle,register,(Ljava/lang/Object;)V,6,6,100.0%,"static void register(final Object value) {
+        if (value != null) {
+            final Map<Object, Object> m = getRegistry();
+            if (m == null) {
+                REGISTRY.set(new WeakHashMap<>());
+            }
+            getRegistry().put(value, null);
+        }
+    }",733-741,0.9928171,0.9925808,0.9925808
+org.apache.commons.lang3.builder.ToStringStyle,setUseIdentityHashCode,(Z)V,2,2,100.0%,"protected void setUseIdentityHashCode(final boolean useIdentityHashCode) {
+        this.useIdentityHashCode = useIdentityHashCode;
+    }",2542-2544,0.9908068,0.9924672,0.9924672
+org.apache.commons.lang3.builder.ToStringStyle,appendClassName,(Ljava/lang/StringBuffer;Ljava/lang/Object;)V,5,6,83.3%,"protected void appendClassName(final StringBuffer buffer, final Object object) {
+        if (useClassName && object != null) {
+            register(object);
+            if (useShortClassName) {
+                buffer.append(getShortClassName(object.getClass()));
+            } else {
+                buffer.append(object.getClass().getName());
+            }
+        }
+    }",1248-1257,0.9958996,0.99246407,0.99246407
+org.apache.commons.lang3.AnnotationUtils,hashCode,(Ljava/lang/annotation/Annotation;)I,4,11,36.4%,"public static int hashCode(final Annotation a) {
+        int result = 0;
+        final Class<? extends Annotation> type = a.annotationType();
+        for (final Method m : type.getDeclaredMethods()) {
+            try {
+                final Object value = m.invoke(a);
+                if (value == null) {
+                    throw new IllegalStateException(String.format(""Annotation method %s returned null"", m));
+                }
+                result += hashMember(m.getName(), value);
+            } catch (final ReflectiveOperationException ex) {
+                throw new UncheckedException(ex);
+            }
+        }
+        return result;
+    }",239-254,0.99627465,0.9912313,0.9912313
+org.apache.commons.lang3.builder.ToStringStyle,isFullDetail,(Ljava/lang/Boolean;)Z,2,3,66.7%,"protected boolean isFullDetail(final Boolean fullDetailRequest) {
+        if (fullDetailRequest == null) {
+            return defaultFullDetail;
+        }
+        return fullDetailRequest.booleanValue();
+    }",2209-2214,0.99062294,0.9904475,0.9904475
+org.apache.commons.lang3.AnnotationUtils$1,getShortClassName,(Ljava/lang/Class;)Ljava/lang/String;,3,3,100.0%,"@Override
+        protected String getShortClassName(final Class<?> cls) {
+            // formatter:off
+            return ClassUtils.getAllInterfaces(cls).stream().filter(Annotation.class::isAssignableFrom).findFirst()
+                .map(iface -> ""@"" + iface.getName())
+                .orElse(StringUtils.EMPTY);
+            // formatter:on
+        }",81-88,0.9834315,0.9899628,0.9899628
+org.apache.commons.lang3.builder.ToStringStyle,unregister,(Ljava/lang/Object;)V,7,7,100.0%,"static void unregister(final Object value) {
+        if (value != null) {
+            final Map<Object, Object> m = getRegistry();
+            if (m != null) {
+                m.remove(value);
+                if (m.isEmpty()) {
+                    REGISTRY.remove();
+                }
+            }
+        }
+    }",753-763,0.99541765,0.9898192,0.9898192
+org.apache.commons.lang3.AnnotationUtils,toString,(Ljava/lang/annotation/Annotation;)Ljava/lang/String;,6,9,66.7%,"public static String toString(final Annotation a) {
+        final ToStringBuilder builder = new ToStringBuilder(a, TO_STRING_STYLE);
+        for (final Method m : a.annotationType().getDeclaredMethods()) {
+            if (m.getParameterTypes().length > 0) {
+                continue; // wtf?
+            }
+            try {
+                builder.append(m.getName(), m.invoke(a));
+            } catch (final ReflectiveOperationException ex) {
+                throw new UncheckedException(ex);
+            }
+        }
+        return builder.build();
+    }",331-344,0.99736613,0.9896852,0.9896852
+org.apache.commons.lang3.builder.ToStringStyle,appendIdentityHashCode,(Ljava/lang/StringBuffer;Ljava/lang/Object;)V,2,5,40.0%,"protected void appendIdentityHashCode(final StringBuffer buffer, final Object object) {
+        if (this.isUseIdentityHashCode() && object != null) {
+            register(object);
+            buffer.append('@');
+            buffer.append(ObjectUtils.identityHashCodeHex(object));
+        }
+    }",1677-1683,0.9849416,0.9895505,0.9895505
+org.apache.commons.lang3.builder.ToStringStyle,appendStart,(Ljava/lang/StringBuffer;Ljava/lang/Object;)V,6,7,85.7%,"public void appendStart(final StringBuffer buffer, final Object object) {
+        if (object != null) {
+            appendClassName(buffer, object);
+            appendIdentityHashCode(buffer, object);
+            appendContentStart(buffer);
+            if (fieldSeparatorAtStart) {
+                appendFieldSeparator(buffer);
+            }
+        }
+    }",1819-1828,0.9960218,0.9887469,0.9887469
+org.apache.commons.lang3.ClassUtils,getAllInterfaces,(Ljava/lang/Class;)Ljava/util/List;,4,5,80.0%,"public static List<Class<?>> getAllInterfaces(final Class<?> cls) {
+        if (cls == null) {
+            return null;
+        }
+
+        final LinkedHashSet<Class<?>> interfacesFound = new LinkedHashSet<>();
+        getAllInterfaces(cls, interfacesFound);
+
+        return new ArrayList<>(interfacesFound);
+    }",348-357,0.98418087,0.9880563,0.9880563
+org.apache.commons.lang3.ClassUtils,getAllInterfaces,(Ljava/lang/Class;Ljava/util/HashSet;)V,8,8,100.0%,"public static List<Class<?>> getAllInterfaces(final Class<?> cls) {
+        if (cls == null) {
+            return null;
+        }
+
+        final LinkedHashSet<Class<?>> interfacesFound = new LinkedHashSet<>();
+        getAllInterfaces(cls, interfacesFound);
+
+        return new ArrayList<>(interfacesFound);
+    }",348-357,0.98418087,0.9880563,0.9880563
+org.apache.commons.lang3.builder.ToStringStyle,setDefaultFullDetail,(Z)V,2,2,100.0%,"protected void setDefaultFullDetail(final boolean defaultFullDetail) {
+        this.defaultFullDetail = defaultFullDetail;
+    }",2376-2378,0.9918709,0.987524,0.987524
+org.apache.commons.lang3.builder.ToStringStyle,setFieldSeparatorAtStart,(Z)V,2,2,100.0%,"protected void setFieldSeparatorAtStart(final boolean fieldSeparatorAtStart) {
+        this.fieldSeparatorAtStart = fieldSeparatorAtStart;
+    }",2428-2430,0.9893938,0.986994,0.986994
+org.apache.commons.lang3.builder.ToStringStyle,appendEnd,(Ljava/lang/StringBuffer;Ljava/lang/Object;)V,5,5,100.0%,"public void appendEnd(final StringBuffer buffer, final Object object) {
+        if (!this.fieldSeparatorAtEnd) {
+            removeLastFieldSeparator(buffer);
+        }
+        appendContentEnd(buffer);
+        unregister(object);
+    }",1631-1637,0.9917445,0.9849369,0.9849369
+org.apache.commons.lang3.builder.ToStringStyle,setUseShortClassName,(Z)V,2,2,100.0%,"protected void setUseShortClassName(final boolean useShortClassName) {
+        this.useShortClassName = useShortClassName;
+    }",2552-2554,0.9829602,0.98091924,0.98091924
+org.apache.commons.lang3.builder.ToStringStyle,removeLastFieldSeparator,(Ljava/lang/StringBuffer;)V,3,3,100.0%,"protected void removeLastFieldSeparator(final StringBuffer buffer) {
+        if (StringUtils.endsWith(buffer, fieldSeparator)) {
+            buffer.setLength(buffer.length() - fieldSeparator.length());
+        }
+    }",2280-2284,0.97313493,0.98069775,0.98069775
+org.apache.commons.lang3.CharSequenceUtils,regionMatches,(Ljava/lang/CharSequence;ZILjava/lang/CharSequence;II)Z,14,24,58.3%,"static boolean regionMatches(final CharSequence cs, final boolean ignoreCase, final int thisStart,
+            final CharSequence substring, final int start, final int length)    {
+        if (cs instanceof String && substring instanceof String) {
+            return ((String) cs).regionMatches(ignoreCase, thisStart, (String) substring, start, length);
+        }
+        int index1 = thisStart;
+        int index2 = start;
+        int tmpLen = length;
+
+        // Extract these first so we detect NPEs the same as the java.lang.String version
+        final int srcLen = cs.length() - thisStart;
+        final int otherLen = substring.length() - start;
+
+        // Check for invalid parameters
+        if (thisStart < 0 || start < 0 || length < 0) {
+            return false;
+        }
+
+        // Check that the regions are long enough
+        if (srcLen < length || otherLen < length) {
+            return false;
+        }
+
+        while (tmpLen-- > 0) {
+            final char c1 = cs.charAt(index1++);
+            final char c2 = substring.charAt(index2++);
+
+            if (c1 == c2) {
+                continue;
+            }
+
+            if (!ignoreCase) {
+                return false;
+            }
+
+            // The real same check as in String.regionMatches():
+            final char u1 = Character.toUpperCase(c1);
+            final char u2 = Character.toUpperCase(c2);
+            if (u1 != u2 && Character.toLowerCase(u1) != Character.toLowerCase(u2)) {
+                return false;
+            }
+        }
+
+        return true;
+    }",294-338,0.99047035,0.9792224,0.9792224
+org.apache.commons.lang3.builder.ToStringStyle,appendInternal,(Ljava/lang/StringBuffer;Ljava/lang/String;Ljava/lang/Object;Z)V,17,53,32.1%,"protected void appendInternal(final StringBuffer buffer, final String fieldName, final Object value, final boolean detail) {
+        if (isRegistered(value)
+            && !(value instanceof Number || value instanceof Boolean || value instanceof Character)) {
+           appendCyclicObject(buffer, fieldName, value);
+           return;
+        }
+
+        register(value);
+
+        try {
+            if (value instanceof Collection<?>) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (Collection<?>) value);
+                } else {
+                    appendSummarySize(buffer, fieldName, ((Collection<?>) value).size());
+                }
+
+            } else if (value instanceof Map<?, ?>) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (Map<?, ?>) value);
+                } else {
+                    appendSummarySize(buffer, fieldName, ((Map<?, ?>) value).size());
+                }
+
+            } else if (value instanceof long[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (long[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (long[]) value);
+                }
+
+            } else if (value instanceof int[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (int[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (int[]) value);
+                }
+
+            } else if (value instanceof short[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (short[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (short[]) value);
+                }
+
+            } else if (value instanceof byte[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (byte[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (byte[]) value);
+                }
+
+            } else if (value instanceof char[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (char[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (char[]) value);
+                }
+
+            } else if (value instanceof double[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (double[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (double[]) value);
+                }
+
+            } else if (value instanceof float[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (float[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (float[]) value);
+                }
+
+            } else if (value instanceof boolean[]) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (boolean[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (boolean[]) value);
+                }
+
+            } else if (ObjectUtils.isArray(value)) {
+                if (detail) {
+                    appendDetail(buffer, fieldName, (Object[]) value);
+                } else {
+                    appendSummary(buffer, fieldName, (Object[]) value);
+                }
+
+            } else if (detail) {
+                appendDetail(buffer, fieldName, value);
+            } else {
+                appendSummary(buffer, fieldName, value);
+            }
+        } finally {
+            unregister(value);
+        }
+    }",1704-1799,0.9858793,0.97285116,0.97285116
+org.apache.commons.lang3.builder.ToStringStyle,setArrayContentDetail,(Z)V,2,2,100.0%,"protected void setArrayContentDetail(final boolean arrayContentDetail) {
+        this.arrayContentDetail = arrayContentDetail;
+    }",2291-2293,0.98035806,0.96949315,0.96949315
+org.apache.commons.lang3.builder.ToStringBuilder,toString,()Ljava/lang/String;,3,4,75.0%,"@Override
+    public String toString() {
+        if (this.getObject() == null) {
+            this.getStringBuffer().append(this.getStyle().getNullText());
+        } else {
+            style.appendEnd(this.getStringBuffer(), this.getObject());
+        }
+        return this.getStringBuffer().toString();
+    }",1025-1033,0.9857291,0.96912307,0.96912307
+org.apache.commons.lang3.builder.ToStringStyle,append,(Ljava/lang/StringBuffer;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Boolean;)V,5,6,83.3%,"@Override
+        public void append(final StringBuffer buffer, final String fieldName,
+                           final boolean[] array, final Boolean fullDetail) {
+
+            if (fieldName == null) {
+                throw new UnsupportedOperationException(
+                        ""Field names are mandatory when using JsonToStringStyle"");
+            }
+            if (!isFullDetail(fullDetail)) {
+                throw new UnsupportedOperationException(
+                        ""FullDetail must be true when using JsonToStringStyle"");
+            }
+
+            super.append(buffer, fieldName, array, fullDetail);
+        }",151-165,0.9843912,0.96839476,0.96839476
+org.apache.commons.lang3.builder.ToStringStyle,setArrayStart,(Ljava/lang/String;)V,3,4,75.0%,"protected void setArrayStart(String arrayStart) {
+        if (arrayStart == null) {
+            arrayStart = StringUtils.EMPTY;
+        }
+        this.arrayStart = arrayStart;
+    }",2333-2338,0.9768959,0.9577078,0.9577078
+org.apache.commons.lang3.StringUtils,endsWith,(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Z)Z,4,6,66.7%,"public static boolean endsWith(final CharSequence str, final CharSequence suffix) {
+        return endsWith(str, suffix, false);
+    }",1689-1691,0.9364769,0.9504517,0.9504517
+org.apache.commons.lang3.StringUtils,endsWith,(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z,1,1,100.0%,"public static boolean endsWith(final CharSequence str, final CharSequence suffix) {
+        return endsWith(str, suffix, false);
+    }",1689-1691,0.9364769,0.9504517,0.9504517
+org.apache.commons.lang3.AnnotationUtils,equals,(Ljava/lang/annotation/Annotation;Ljava/lang/annotation/Annotation;)Z,11,21,52.4%,"public static boolean equals(final Annotation a1, final Annotation a2) {
+        if (a1 == a2) {
+            return true;
+        }
+        if (a1 == null || a2 == null) {
+            return false;
+        }
+        final Class<? extends Annotation> type1 = a1.annotationType();
+        final Class<? extends Annotation> type2 = a2.annotationType();
+        Validate.notNull(type1, ""Annotation %s with null annotationType()"", a1);
+        Validate.notNull(type2, ""Annotation %s with null annotationType()"", a2);
+        if (!type1.equals(type2)) {
+            return false;
+        }
+        try {
+            for (final Method m : type1.getDeclaredMethods()) {
+                if (m.getParameterTypes().length == 0
+                        && isValidAnnotationMemberType(m.getReturnType())) {
+                    final Object v1 = m.invoke(a1);
+                    final Object v2 = m.invoke(a2);
+                    if (!memberEquals(m.getReturnType(), v1, v2)) {
+                        return false;
+                    }
+                }
+            }
+        } catch (final ReflectiveOperationException ex) {
+            return false;
+        }
+        return true;
+    }",196-225,0.9707417,0.94913125,0.94913125
+org.apache.commons.lang3.builder.ToStringStyle,appendDetail,(Ljava/lang/StringBuffer;Ljava/lang/String;Ljava/lang/Object;)V,2,2,100.0%,"@Override
+        protected void appendDetail(final StringBuffer buffer, final String fieldName, final char value) {
+            appendValueAsString(buffer, String.valueOf(value));
+        }",311-314,0.92628914,0.94353527,0.94353527
+org.apache.commons.lang3.builder.ToStringStyle,setFieldNameValueSeparator,(Ljava/lang/String;)V,3,4,75.0%,"protected void setFieldNameValueSeparator(String fieldNameValueSeparator) {
+        if (fieldNameValueSeparator == null) {
+            fieldNameValueSeparator = StringUtils.EMPTY;
+        }
+        this.fieldNameValueSeparator = fieldNameValueSeparator;
+    }",2388-2393,0.9643073,0.94124615,0.94124615
+org.apache.commons.lang3.builder.ToStringStyle,setArrayEnd,(Ljava/lang/String;)V,3,4,75.0%,"protected void setArrayEnd(String arrayEnd) {
+        if (arrayEnd == null) {
+            arrayEnd = StringUtils.EMPTY;
+        }
+        this.arrayEnd = arrayEnd;
+    }",2303-2308,0.9625666,0.9388586,0.9388586
+org.apache.commons.lang3.builder.ToStringStyle,setFieldSeparator,(Ljava/lang/String;)V,3,4,75.0%,"protected void setFieldSeparator(String fieldSeparator) {
+        if (fieldSeparator == null) {
+            fieldSeparator = StringUtils.EMPTY;
+        }
+        this.fieldSeparator = fieldSeparator;
+    }",2403-2408,0.9613524,0.9366099,0.9366099
+org.apache.commons.lang3.builder.ToStringStyle,setUseFieldNames,(Z)V,2,2,100.0%,"protected void setUseFieldNames(final boolean useFieldNames) {
+        this.useFieldNames = useFieldNames;
+    }",2533-2535,0.94309074,0.930949,0.930949
+org.apache.commons.lang3.builder.ToStringStyle,setSizeStartText,(Ljava/lang/String;)V,3,4,75.0%,"protected void setSizeStartText(String sizeStartText) {
+        if (sizeStartText == null) {
+            sizeStartText = StringUtils.EMPTY;
+        }
+        this.sizeStartText = sizeStartText;
+    }",2476-2481,0.94893533,0.9212906,0.9212906
+org.apache.commons.lang3.builder.ToStringStyle,setUseClassName,(Z)V,2,2,100.0%,"protected void setUseClassName(final boolean useClassName) {
+        this.useClassName = useClassName;
+    }",2524-2526,0.9343543,0.9182414,0.9182414
+org.apache.commons.lang3.AnnotationUtils,isValidAnnotationMemberType,(Ljava/lang/Class;)Z,5,6,83.3%,"public static boolean isValidAnnotationMemberType(Class<?> type) {
+        if (type == null) {
+            return false;
+        }
+        if (type.isArray()) {
+            type = type.getComponentType();
+        }
+        return type.isPrimitive() || type.isEnum() || type.isAnnotation()
+                || String.class.equals(type) || Class.class.equals(type);
+    }",286-295,0.9410381,0.9109546,0.9109546
+org.apache.commons.lang3.builder.ToStringStyle,isUseIdentityHashCode,()Z,1,1,100.0%,"protected boolean isUseIdentityHashCode() {
+        return useIdentityHashCode;
+    }",2242-2244,0.89973015,0.9083733,0.9083733
+org.apache.commons.lang3.builder.ToStringBuilder,build,()Ljava/lang/String;,1,1,100.0%,"@Override
+    public String build() {
+        return toString();
+    }",981-984,0.8854952,0.9031329,0.9031329
+org.apache.commons.lang3.ObjectUtils,isArray,(Ljava/lang/Object;)Z,1,1,100.0%,"public static boolean isArray(final Object object) {
+        return object != null && object.getClass().isArray();
+    }",981-983,0.87789035,0.8940769,0.8940769
+org.apache.commons.lang3.builder.ToStringStyle,appendFieldSeparator,(Ljava/lang/StringBuffer;)V,2,2,100.0%,"protected void appendFieldSeparator(final StringBuffer buffer) {
+        buffer.append(fieldSeparator);
+    }",1654-1656,0.8735327,0.89064294,0.89064294
+org.apache.commons.lang3.Validate,notNull,(Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;,1,1,100.0%,"@Deprecated
+    public static <T> T notNull(final T object) {
+        return notNull(object, DEFAULT_IS_NULL_EX_MESSAGE);
+    }",1017-1020,0.8640364,0.8897002,0.8897002
+org.apache.commons.lang3.builder.ToStringStyle,appendFieldEnd,(Ljava/lang/StringBuffer;Ljava/lang/String;)V,2,2,100.0%,"protected void appendFieldEnd(final StringBuffer buffer, final String fieldName) {
+        appendFieldSeparator(buffer);
+    }",1645-1647,0.8688032,0.88758665,0.88758665
+org.apache.commons.lang3.Validate,toSupplier,(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/function/Supplier;,1,1,100.0%,"private static Supplier<String> toSupplier(final String message, final Object... values) {
+        return () -> getMessage(message, values);
+    }",1040-1042,0.85895985,0.8817429,0.8817429
+org.apache.commons.lang3.builder.ToStringStyle,setContentStart,(Ljava/lang/String;)V,3,4,75.0%,"protected void setContentStart(String contentStart) {
+        if (contentStart == null) {
+            contentStart = StringUtils.EMPTY;
+        }
+        this.contentStart = contentStart;
+    }",2363-2368,0.91584456,0.8810705,0.8810705
+org.apache.commons.lang3.builder.ToStringStyle,appendContentStart,(Ljava/lang/StringBuffer;)V,2,2,100.0%,"protected void appendContentStart(final StringBuffer buffer) {
+        buffer.append(contentStart);
+    }",1273-1275,0.85865486,0.87757725,0.87757725
+org.apache.commons.lang3.builder.ToStringStyle,appendContentEnd,(Ljava/lang/StringBuffer;)V,2,2,100.0%,"protected void appendContentEnd(final StringBuffer buffer) {
+        buffer.append(contentEnd);
+    }",1264-1266,0.8559133,0.8745269,0.8745269
+org.apache.commons.lang3.builder.ToStringStyle,getRegistry,()Ljava/util/Map;,1,1,100.0%,"public static Map<Object, Object> getRegistry() {
+        return REGISTRY.get();
+    }",708-710,0.8560214,0.8728241,0.8728241
+org.apache.commons.lang3.builder.ToStringStyle,setSizeEndText,(Ljava/lang/String;)V,3,4,75.0%,"protected void setSizeEndText(String sizeEndText) {
+        if (sizeEndText == null) {
+            sizeEndText = StringUtils.EMPTY;
+        }
+        this.sizeEndText = sizeEndText;
+    }",2458-2463,0.8984591,0.86113906,0.86113906
+org.apache.commons.lang3.builder.ToStringStyle,setSummaryObjectEndText,(Ljava/lang/String;)V,3,4,75.0%,"protected void setSummaryObjectEndText(String summaryObjectEndText) {
+        if (summaryObjectEndText == null) {
+            summaryObjectEndText = StringUtils.EMPTY;
+        }
+        this.summaryObjectEndText = summaryObjectEndText;
+    }",2494-2499,0.89439315,0.857605,0.857605
+org.apache.commons.lang3.builder.ToStringBuilder,getStringBuffer,()Ljava/lang/StringBuffer;,1,1,100.0%,"public StringBuffer getStringBuffer() {
+        return buffer;
+    }",1001-1003,0.8379091,0.8474017,0.8474017
+org.apache.commons.lang3.builder.ToStringStyle,isRegistered,(Ljava/lang/Object;)Z,2,2,100.0%,"static boolean isRegistered(final Object value) {
+        final Map<Object, Object> m = getRegistry();
+        return m != null && m.containsKey(value);
+    }",721-724,0.8240293,0.83627987,0.83627987
+org.apache.commons.lang3.builder.ToStringStyle,setContentEnd,(Ljava/lang/String;)V,3,4,75.0%,"protected void setContentEnd(String contentEnd) {
+        if (contentEnd == null) {
+            contentEnd = StringUtils.EMPTY;
+        }
+        this.contentEnd = contentEnd;
+    }",2348-2353,0.8763291,0.8354012,0.8354012
+org.apache.commons.lang3.builder.ToStringStyle,setSummaryObjectStartText,(Ljava/lang/String;)V,3,4,75.0%,"protected void setSummaryObjectStartText(String summaryObjectStartText) {
+        if (summaryObjectStartText == null) {
+            summaryObjectStartText = StringUtils.EMPTY;
+        }
+        this.summaryObjectStartText = summaryObjectStartText;
+    }",2512-2517,0.8523865,0.8101194,0.8101194
+org.apache.commons.lang3.builder.ToStringStyle,setNullText,(Ljava/lang/String;)V,3,4,75.0%,"protected void setNullText(String nullText) {
+        if (nullText == null) {
+            nullText = StringUtils.EMPTY;
+        }
+        this.nullText = nullText;
+    }",2440-2445,0.8543342,0.80984634,0.80984634
+org.apache.commons.lang3.builder.ToStringBuilder,getObject,()Ljava/lang/Object;,1,1,100.0%,"public Object getObject() {
+        return object;
+    }",992-994,0.79747003,0.80971724,0.80971724
+org.apache.commons.lang3.builder.ToStringBuilder,append,(Ljava/lang/String;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/ToStringBuilder;,2,2,100.0%,"public ToStringBuilder append(final boolean value) {
+        style.append(buffer, null, value);
+        return this;
+    }",266-269,0.6244359,0.6469077,0.6469077

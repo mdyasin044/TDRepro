@@ -1,0 +1,11 @@
+Failure
+"[ERROR] org.rrd4j.core.RrdDbPoolTest.testWaitPoolEmtpy  Time elapsed: 2.084 s  <<< ERROR!
+org.junit.runners.model.TestTimedOutException: test timed out after 2000 milliseconds
+	at sun.misc.Unsafe.park(Native Method)
+	at java.util.concurrent.locks.LockSupport.park(LockSupport.java:175)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.parkAndCheckInterrupt(AbstractQueuedSynchronizer.java:836)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.doAcquireSharedInterruptibly(AbstractQueuedSynchronizer.java:997)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1304)
+	at java.util.concurrent.CountDownLatch.await(CountDownLatch.java:231)
+	at org.rrd4j.core.RrdDbPoolTest.testWaitPoolEmtpy(RrdDbPoolTest.java:279)
+	... (12 test-framework frames trimmed)"

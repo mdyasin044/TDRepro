@@ -1,0 +1,1419 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcServiceHandler,channelRead0,(Lio/netty/channel/ChannelHandlerContext;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,4,5,80.0%,"@Override
+    protected void channelRead0(ChannelHandlerContext ctx, RpcDataPackage dataPackage) throws Exception {
+        BackgroundTask task = new BackgroundTask(ctx, dataPackage, rpcServiceRegistry, exceptionCatcher);
+
+        if (es != null) {
+            // run by async way
+            es.submit(task);
+        } else {
+            task.run(); // run at current thread
+        }
+    }",87-97,0.99435866,0.9959322,0.9959322
+com.baidu.jprotobuf.pbrpc.transport.RpcServer,initAfterBindPort,(Ljava/net/InetSocketAddress;)V,4,6,66.7%,"protected void initAfterBindPort(final InetSocketAddress sa) {
+        this.inetSocketAddress = sa;
+
+        startTime = System.currentTimeMillis();
+
+        // check if need start http server
+        if (rpcServerOptions.getHttpServerPort() > 0) {
+            httpServer = new HttpServer(this);
+            httpServer.start(rpcServerOptions.getHttpServerPort());
+        }
+    }",389-399,0.99262094,0.99567115,0.99567115
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,registerPendingRequest,(JLcom/baidu/jprotobuf/pbrpc/transport/RpcClientCallState;)V,3,4,75.0%,"public void registerPendingRequest(long seqId, RpcClientCallState state) {
+        if (requestMap.containsKey(seqId)) {
+            throw new IllegalArgumentException(""State already registered"");
+        }
+        requestMap.put(seqId, state);
+    }",160-165,0.99527144,0.99316293,0.99316293
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,setMagicCode,([B)V,3,4,75.0%,"public void setMagicCode(String magicCode) {
+        if (magicCode == null) {
+            throw new IllegalArgumentException(""invalid magic code. size must be 4."");
+        }
+        setMagicCode(magicCode.getBytes(ProtocolConstant.CHARSET));
+    }",69-74,0.9921464,0.99259704,0.99259704
+com.baidu.jprotobuf.pbrpc.utils.TalkTimeoutController,getTalkTimeout,()J,3,4,75.0%,"public static long getTalkTimeout() {
+        Long talkTimeout = TALK_TIMEOUT.get();
+        if (talkTimeout != null) {
+            return talkTimeout;
+        }
+        
+        return 0;
+    }",68-75,0.98927724,0.99189216,0.99189216
+com.baidu.jprotobuf.pbrpc.transport.ChannelPoolObjectFactory,destroyObject,(Lorg/apache/commons/pool2/PooledObject;)V,4,5,80.0%,"public void destroyObject(PooledObject<Connection> p) throws Exception {
+        Connection c = p.getObject();
+        Channel channel = c.getFuture().channel();
+        if (channel.isOpen() && channel.isActive()) {
+            channel.close();
+        }
+    }",113-119,0.990465,0.99110574,0.99110574
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,initRpcMeta,()Lcom/baidu/jprotobuf/pbrpc/data/RpcMeta;,3,3,100.0%,"private RpcMeta initRpcMeta() {
+        if (rpcMeta == null) {
+            rpcMeta = new RpcMeta();
+        }
+        return rpcMeta;
+    }",485-490,0.99145734,0.9904259,0.9904259
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageUnCompressHandler,decode,(Lio/netty/channel/ChannelHandlerContext;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;Ljava/util/List;)V,12,17,70.6%,"@Override
+    protected void decode(ChannelHandlerContext ctx, RpcDataPackage msg, List<Object> out) throws Exception {
+
+        // if select compress type should do compress here
+        RpcDataPackage dataPackage = (RpcDataPackage) msg;
+
+        try {
+            // check if do compress
+            Integer compressType = dataPackage.getRpcMeta().getCompressType();
+            Compress compress = null;
+            if (compressType == RpcMeta.COMPERESS_GZIP) {
+                compress = new GZipCompress();
+            } else if (compressType == RpcMeta.COMPRESS_SNAPPY) {
+                compress = new SnappyCompress();
+            }
+
+            if (compress != null) {
+                byte[] data = dataPackage.getData();
+                data = compress.unCompress(data);
+                dataPackage.data(data);
+            }
+        } catch (Exception e) {
+            dataPackage.errorCode(ErrorCodes.ST_ERROR_COMPRESS);
+            dataPackage.errorText(""Data uncompress failed due to "" + e.getMessage());
+        }
+        out.add(dataPackage);
+
+    }",46-73,0.98007655,0.98967314,0.98967314
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,trace,()Lcom/baidu/jprotobuf/pbrpc/data/Trace;,4,4,100.0%,"public RpcDataPackage trace(Trace trace) {
+        RpcRequestMeta request = initRequest();
+        request.setTraceId(trace.getTraceId());
+        request.setTraceKey(trace.getTraceKey());
+        request.setSpanId(trace.getSpanId());
+        request.setParentSpanId(trace.getParentSpanId());
+        return this;
+    }",425-432,0.97943974,0.9890462,0.9890462
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,copy,()Lcom/baidu/jprotobuf/pbrpc/data/RpcHeadMeta;,5,5,100.0%,"public RpcHeadMeta copy() {
+        RpcHeadMeta rpcHeadMeta = new RpcHeadMeta();
+        rpcHeadMeta.setMagicCode(getMagicCode());
+        rpcHeadMeta.setMessageSize(getMessageSize());
+        rpcHeadMeta.setMetaSize(getMetaSize());
+        return rpcHeadMeta;
+    }",159-165,0.9819454,0.98884296,0.98884296
+com.baidu.jprotobuf.pbrpc.utils.LogIdThreadLocalHolder,setLogId,(Ljava/lang/Long;)V,3,3,100.0%,"public static void setLogId(Long logId) {
+        if (logId != null) {
+            LOG_ID_HOLDER.set(logId);
+        }
+    }",34-38,0.9943569,0.9885786,0.9885786
+com.baidu.jprotobuf.pbrpc.management.ServerStatus,incr,(Ljava/lang/String;J)V,2,4,50.0%,"public static void incr(String serviceSignature, long timetook) {
+        if (!enabled) {
+            return;
+        }
+
+        ASYNC_REQUEST.add(new RequestInfo(timetook, serviceSignature));
+    }",102-108,0.99330604,0.98831475,0.98831475
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,write,()[B,1,3,33.3%,"public byte[] write() {
+        try {
+            return CODEC.encode(this);
+        } catch (IOException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }",213-219,0.98684883,0.9878227,0.9878227
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getCompressType,()Ljava/lang/Integer;,2,3,66.7%,"public Integer getCompressType() {
+        if (compressType == null) {
+            compressType = 0;
+        }
+        return compressType;
+    }",124-129,0.9897441,0.987501,0.987501
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcClientServiceHandler,handleChannelError,(Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V,4,4,100.0%,"private void handleChannelError(ChannelHandlerContext ctx, Throwable cause) {
+        ctx.close();
+        Channel channel = ctx.channel();
+        rpcClient.invalidBrokenChannel(channel, cause);
+    }",111-115,0.9939811,0.9874885,0.9874885
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,getMagicCodeAsString,()Ljava/lang/String;,2,3,66.7%,"public String getMagicCodeAsString() {
+        if (magicCode == null) {
+            return null;
+        }
+        return new String(magicCode, ProtocolConstant.CHARSET);
+    }",57-62,0.9831338,0.9874313,0.9874313
+com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy,close,()V,7,9,77.8%,"public void close() {
+        Collection<RpcChannel> rpcChannels = rpcChannelMap.values();
+        for (RpcChannel rpcChann : rpcChannels) {
+            try {
+                rpcChann.close();
+            } catch (Exception e) {
+                LOGGER.log(Level.SEVERE, e.getMessage(), e.getCause());
+            }
+        }
+        rpcChannelMap.clear();
+
+    }",371-382,0.9785776,0.9873208,0.9873208
+com.baidu.jprotobuf.pbrpc.data.RpcResponseMeta,getErrorCode,()Ljava/lang/Integer;,2,3,66.7%,"public Integer getErrorCode() {
+        if (errorCode == null) {
+            errorCode = 0;
+        }
+        return errorCode;
+    }",68-73,0.9823499,0.98662764,0.98662764
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getCorrelationId,()Ljava/lang/Long;,2,3,66.7%,"public Long getCorrelationId() {
+        if (correlationId == null) {
+            correlationId = 0L;
+        }
+        return correlationId;
+    }",149-154,0.98453754,0.9865706,0.9865706
+com.baidu.jprotobuf.pbrpc.transport.RpcClientCallState,callback,(Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,3,3,100.0%,"private void callback(RpcDataPackage message) {
+        if (null != callback) {
+            callback.run(message);
+        }
+    }",181-185,0.9927211,0.9862723,0.9862723
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageDecoder,close,()V,4,4,100.0%,"public void close() {
+        stopChunkPackageTimeoutClean = true;
+        if (es != null) {
+            es.shutdown();
+        }
+        
+    }",237-243,0.9912813,0.9851738,0.9851738
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,initRequest,()Lcom/baidu/jprotobuf/pbrpc/data/RpcRequestMeta;,6,6,100.0%,"private RpcRequestMeta initRequest() {
+        RpcMeta rpcMeta = initRpcMeta();
+
+        RpcRequestMeta request = rpcMeta.getRequest();
+        if (request == null) {
+            request = new RpcRequestMeta();
+            rpcMeta.setRequest(request);
+        }
+
+        return request;
+    }",451-461,0.9779173,0.98512405,0.98512405
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getAttachmentSize,()Ljava/lang/Integer;,2,3,66.7%,"public Integer getAttachmentSize() {
+        if (attachmentSize == null) {
+            return 0;
+        }
+        return attachmentSize;
+    }",174-179,0.98511535,0.9850461,0.9850461
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,read,([B)V,8,9,88.9%,"public void read(byte[] bytes) {
+        if (bytes == null || bytes.length != SIZE) {
+            throw new IllegalArgumentException(""invalid byte array. size must be "" + SIZE);
+        }
+        
+        ByteBuffer allocate = ByteBuffer.wrap(bytes);
+        magicCode = new byte[4]; // magic code size must be 4.
+        allocate.get(magicCode);
+        messageSize = allocate.getInt();
+        metaSize = allocate.getInt();
+        
+        allocate.clear();
+    }",140-152,0.9797745,0.98492193,0.98492193
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,invalidBrokenChannel,(Lio/netty/channel/Channel;Ljava/lang/Throwable;)V,3,9,33.3%,"public void invalidBrokenChannel(Channel channel, Throwable e) {
+        Collection<RpcClientCallState> values = new ArrayList<RpcClientCallState>(requestMap.values());
+        for (RpcClientCallState rpcClientCallState : values) {
+
+            boolean currentChannel = rpcClientCallState.isCurrentChannel(channel);
+            if (currentChannel) {
+                rpcClientCallState.handleFailure(e.getMessage());
+                Long id = rpcClientCallState.getDataPackage().getRpcMeta().getCorrelationId();
+                requestMap.remove(id);
+            }
+        }
+    }",173-184,0.97271895,0.98439145,0.98439145
+com.baidu.jprotobuf.pbrpc.transport.RpcClientPipelineinitializer,initChannel,(Lio/netty/channel/Channel;)V,16,16,100.0%,"@Override
+	protected void initChannel(Channel ch) throws Exception {
+		LOG.log(Level.FINEST, ""begin process RPC server response to client handler"");
+		ChannelPipeline channelPipe = ch.pipeline();
+		int idleTimeout = this.rpcClient.getRpcClientOptions().getIdleTimeout();
+		channelPipe.addFirst(RPC_CHANNEL_STATE_AWARE_HANDLER,
+				new IdleStateHandler(idleTimeout, idleTimeout, idleTimeout));
+		
+		channelPipe.addFirst(RPC_CHANNEL_IDLE_HANDLER, new RpcServerChannelIdleHandler(idleTimeout));
+
+		// check if need to compress for data and attachment
+		channelPipe.addFirst(COMPRESS, new RpcDataPackageCompressHandler());
+		// encode RpcDataPackage to byte array
+		channelPipe.addFirst(CLIENT_ENCODER, new RpcDataPackageEncoder(rpcClient.getRpcClientOptions().getChunkSize()));
+
+		// receive data from server
+		int messageLengthFieldStart = 4;
+		int messageLengthFieldWidth = 4;
+		// Head meta size is 12, so messageLengthFieldStart +
+		// messageLengthFieldWidth + adjustSize = 12;
+		int adjustSize = 4;
+		channelPipe.addLast(""frameDecoder"",
+				new LengthFieldBasedFrameDecoder(rpcClient.getRpcClientOptions().getMaxSize(), messageLengthFieldStart,
+						messageLengthFieldWidth, adjustSize, 0));
+
+		// receive byte array to encode to RpcDataPackage
+		channelPipe.addLast(CLIENT_DECODER, new RpcDataPackageDecoder(-1));
+		// do uncompress handle
+		channelPipe.addLast(UNCOMPRESS, new RpcDataPackageUnCompressHandler());
+		// do client handler
+		channelPipe.addLast(CLIENT_HANDLER, new RpcClientServiceHandler(rpcClient));
+
+	}",84-116,0.99152243,0.9840505,0.9840505
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,write,()[B,7,7,100.0%,"public byte[] write() {
+        ByteBuffer allocate = ByteBuffer.allocate(SIZE);
+        allocate.put(magicCode);
+        allocate.putInt(messageSize);
+        allocate.putInt(metaSize);
+        byte[] ret = allocate.array();
+        allocate.clear();
+        return ret;
+    }",127-135,0.9749097,0.9829289,0.9829289
+com.baidu.jprotobuf.pbrpc.data.TraceContext,setTrace,(Lcom/baidu/jprotobuf/pbrpc/data/Trace;)V,3,3,100.0%,"public static void setTrace(Trace trace) {
+        if (trace != null) {
+            TRACE.set(trace);;
+        }
+    }",35-39,0.9898467,0.9823633,0.9823633
+com.baidu.jprotobuf.pbrpc.transport.RpcChannel,close,()V,3,3,100.0%,"public void close() {
+        if (channelPool != null) {
+            channelPool.stop();
+        }
+
+    }",152-157,0.9855137,0.98125565,0.98125565
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,chunk,(J)Ljava/util/List;,20,21,95.2%,"public List<RpcDataPackage> chunk(long chunkSize) {
+        if (chunkSize < 1 || data == null || chunkSize > data.length) {
+            return Arrays.asList(this);
+        }
+
+        long streamId = UUID.randomUUID().toString().hashCode();
+        int chunkId = 0;
+        int startPos = 0;
+
+        int cSize = Long.valueOf(chunkSize).intValue();
+        List<RpcDataPackage> ret = new ArrayList<RpcDataPackage>();
+        while (startPos < data.length) {
+            byte[] subarray = ArrayUtils.subarray(data, startPos, startPos + cSize);
+            RpcDataPackage clone = copy();
+            clone.data(subarray);
+            if (startPos > 0) {
+                clone.attachment(null);
+            }
+            startPos += cSize;
+            if (startPos >= data.length) {
+                chunkId = -1;
+            }
+            clone.chunkInfo(streamId, chunkId);
+            ret.add(clone);
+            chunkId++;
+
+        }
+
+        return ret;
+    }",190-219,0.9680155,0.9809799,0.9809799
+com.baidu.jprotobuf.pbrpc.transport.RpcServerPipelineInitializer,initChannel,(Lio/netty/channel/Channel;)V,21,21,100.0%,"@Override
+    protected void initChannel(Channel ch) throws Exception {
+        LOG.log(Level.FINE, ""begin process RPC server handler"");
+        ChannelPipeline channelPipe = ch.pipeline();
+        // receive request data
+        channelPipe.addLast(RPC_CHANNEL_STATE_AWARE_HANDLER,
+                new IdleStateHandler(this.rpcServerOptions.getReaderIdleTime(),
+                        this.rpcServerOptions.getWriterIdleTime(), this.rpcServerOptions.getKeepAliveTime()));
+
+        channelPipe.addLast(RPC_CHANNEL_IDLE_HANDLER,
+                new RpcServerChannelIdleHandler(this.rpcServerOptions.getKeepAliveTime()));
+
+        int messageLengthFieldStart = 4;
+        int messageLengthFieldWidth = 4;
+        // Head meta size is 12, so messageLengthFieldStart +
+        // messageLengthFieldWidth + adjustSize = 12;
+        int adjustSize = 4;
+        channelPipe.addLast(""frameDecoder"", new LengthFieldBasedFrameDecoder(rpcServerOptions.getMaxSize(),
+                messageLengthFieldStart, messageLengthFieldWidth, adjustSize, 0));
+
+        // receive byte array to encode to RpcDataPackage
+
+        RpcDataPackageDecoder rpcDataPackageDecoder =
+                new RpcDataPackageDecoder(this.rpcServerOptions.getChunkPackageTimeout());
+        channelPipe.addLast(DECODER, rpcDataPackageDecoder);
+        // do uncompress handle
+        channelPipe.addLast(UNCOMPRESS, new RpcDataPackageUnCompressHandler());
+        // to process RPC service handler of request object RpcDataPackage and
+        // return new RpcDataPackage
+        RpcServiceHandler rpcServiceHandler = new RpcServiceHandler(this.rpcServiceRegistry, exceptionCatcher);
+        rpcServiceHandler.setEs(es);
+        channelPipe.addLast(RPC_SERVER_HANDLER, rpcServiceHandler);
+
+        // response back
+        // check if need to compress for data and attachment
+        channelPipe.addFirst(COMPRESS, new RpcDataPackageCompressHandler());
+        // encode RpcDataPackage to byte array
+        channelPipe.addFirst(SERVER_DATA_PACK, new RpcDataPackageEncoder());
+
+    }",99-138,0.9664366,0.98042864,0.98042864
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,initResponse,()Lcom/baidu/jprotobuf/pbrpc/data/RpcResponseMeta;,6,6,100.0%,"private RpcResponseMeta initResponse() {
+        RpcMeta rpcMeta = initRpcMeta();
+
+        RpcResponseMeta response = rpcMeta.getResponse();
+        if (response == null) {
+            response = new RpcResponseMeta();
+            rpcMeta.setResponse(response);
+        }
+
+        return response;
+    }",468-478,0.9709321,0.97890466,0.97890466
+com.baidu.jprotobuf.pbrpc.transport.ChannelPool,stop,()V,5,7,71.4%,"public void stop() {
+        try {
+            if (pool != null) {
+                pool.clear();
+                pool.close();
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, ""stop channel failed!"", e);
+        }
+    }",113-122,0.96480113,0.9781958,0.9781958
+com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy,doWaitCallback,(Ljava/lang/reflect/Method;[Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Lcom/baidu/jprotobuf/pbrpc/client/RpcMethodInfo;Lcom/baidu/jprotobuf/pbrpc/transport/BlockingRpcCallback;JLjava/util/concurrent/TimeUnit;)Ljava/lang/Object;,11,15,73.3%,"private Object doWaitCallback(Method method, Object[] args, String serviceName, String methodName,
+            RpcMethodInfo rpcMethodInfo, BlockingRpcCallback callback, long timeout, TimeUnit unit) throws Exception {
+
+        BlockingRpcCallback c = callback;
+
+        if (!c.isDone()) {
+            long timeExpire = 0;
+            if (timeout > 0 && unit != null) {
+                timeExpire = System.currentTimeMillis() + unit.toMillis(timeout);
+            }
+            while (!c.isDone()) {
+                synchronized (c) {
+                    try {
+                        if (timeExpire > 0 && System.currentTimeMillis() > timeExpire) {
+                            throw new TimeoutException(""Ocurrs time out with specfied time "" + timeout + "" "" + unit);
+                        }
+                        c.wait(10L);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+        }
+
+        return decodeRpcResult(c.getMessage(), args, serviceName, methodName, rpcMethodInfo);
+    }",636-661,0.96446294,0.97817934,0.97817934
+com.baidu.jprotobuf.pbrpc.transport.RpcChannelFutureListener,operationComplete,(Lio/netty/channel/ChannelFuture;)V,4,14,28.6%,"public void operationComplete(ChannelFuture future) throws Exception {
+
+        if (!future.isSuccess()) {
+            LOG.log(Level.WARNING, ""build channel:"" + future.channel() + "" failed"");
+            conn.setIsConnected(false);
+            return;
+        }
+
+        RpcClientCallState requestState = null;
+        while (null != (requestState = conn.consumeRequest())) {
+            LOG.log(Level.FINEST, ""[correlationId:"" + requestState.getDataPackage().getRpcMeta().getCorrelationId()
+                    + ""] send over from queue"");
+
+            Channel channel = conn.getFuture().channel();
+            requestState.setChannel(channel);
+
+            LOG.log(Level.FINE, ""Do send request with service name '"" + requestState.getDataPackage().serviceName()
+                    + ""' method name '"" + requestState.getDataPackage().methodName() + ""' bound channel =>"" + channel);
+            channel.writeAndFlush(requestState.getDataPackage());
+        }
+    }",54-74,0.9644419,0.97786343,0.97786343
+com.baidu.jprotobuf.pbrpc.transport.RpcChannel,doTransport,(Lcom/baidu/jprotobuf/pbrpc/transport/Connection;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;Lcom/baidu/jprotobuf/pbrpc/transport/BlockingRpcCallback;J)V,16,24,66.7%,"public void doTransport(Connection connection, RpcDataPackage rpcDataPackage,
+            BlockingRpcCallback callback, long onceTalkTimeout) {
+        if (rpcDataPackage == null) {
+            throw new IllegalArgumentException(""param 'rpcDataPackage' is null."");
+        }
+
+        long callMethodStart = System.currentTimeMillis();
+
+        // register timer
+        Timeout timeout = rpcClient.getTimer()
+                .newTimeout(new RpcTimerTask(rpcDataPackage.getRpcMeta().getCorrelationId(), this.rpcClient,
+                        onceTalkTimeout, TimeUnit.MILLISECONDS), onceTalkTimeout, TimeUnit.MILLISECONDS);
+
+        RpcClientCallState state = new RpcClientCallState(callback, rpcDataPackage, timeout);
+
+        Long correlationId = state.getDataPackage().getRpcMeta().getCorrelationId();
+        rpcClient.registerPendingRequest(correlationId, state);
+        if (!connection.getFuture().isSuccess()) {
+            try {
+                connection.produceRequest(state);
+            } catch (IllegalStateException e) {
+                RpcClientCallState callState = rpcClient.removePendingRequest(correlationId);
+                if (callState != null) {
+                    callState.handleFailure(e.getMessage());
+                    LOG.debug(""id:"" + correlationId + "" is put in the queue"");
+                }
+            }
+        } else {
+            Channel channel = connection.getFuture().channel();
+            state.setChannel(channel);
+
+            LOG.debug(""Do send request with service name '"" + rpcDataPackage.serviceName() + ""' method name '""
+                    + rpcDataPackage.methodName() + ""' bound channel =>"" + channel);
+            channel.writeAndFlush(state.getDataPackage());
+        }
+
+        long callMethodEnd = System.currentTimeMillis();
+        LOG.debug(""profiling callMethod cost "" + (callMethodEnd - callMethodStart) + ""ms"");
+
+    }",108-147,0.9611072,0.97598237,0.97598237
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,read,([B)V,5,8,62.5%,"public void read(byte[] bytes) {
+        if (bytes == null) {
+            throw new IllegalArgumentException(""param 'bytes' is null."");
+        }
+        try {
+            RpcMeta meta = CODEC.decode(bytes);
+            copyReference(meta);
+        } catch (IOException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }",226-236,0.96424466,0.9757779,0.9757779
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,setTimeStamp,(J)V,2,2,100.0%,"public void setTimeStamp(long timeStamp) {
+        this.timeStamp = timeStamp;
+    }",572-574,0.9677324,0.9742255,0.9742255
+com.baidu.jprotobuf.pbrpc.EchoServiceImpl,doEcho,(Lcom/baidu/jprotobuf/pbrpc/EchoInfo;)Lcom/baidu/jprotobuf/pbrpc/EchoInfo;,3,3,100.0%,"@ProtobufRPCService(serviceName = ""echoService"", methodName = ""echo"", description = ""echo测试服务"")
+    public EchoInfo doEcho(EchoInfo info) {
+        EchoInfo ret = new EchoInfo();
+        // SleepUtils.dummySleep(100000);
+        ret.setMessage(""hello:"" + info.getMessage() + (order == null ? """" : order));
+        return ret;
+    }",47-53,0.98660123,0.9739038,0.9739038
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,copy,()Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,8,8,100.0%,"public RpcDataPackage copy() {
+        RpcDataPackage rpcDataPackage = new RpcDataPackage();
+        if (head != null) {
+            rpcDataPackage.setHead(head.copy());
+        }
+
+        if (rpcMeta != null) {
+            rpcDataPackage.setRpcMeta(rpcMeta.copy());
+        }
+
+        rpcDataPackage.setData(data);
+        rpcDataPackage.setAttachment(attachment);
+
+        return rpcDataPackage;
+    }",226-240,0.958373,0.972723,0.972723
+com.baidu.jprotobuf.pbrpc.EchoServiceImpl,dealWithGzipEnable,(Lcom/baidu/jprotobuf/pbrpc/EchoInfo;)Lcom/baidu/jprotobuf/pbrpc/EchoInfo;,1,1,100.0%,"@ProtobufRPCService(serviceName = ""echoService"",
+            methodName = ""echoGzip"",
+            attachmentHandler = EchoServerAttachmentHandler.class,
+            description = ""echo测试服务带附件和Gzip压缩"")
+    public EchoInfo dealWithGzipEnable(EchoInfo info) {
+        return doEcho(info);
+    }",77-83,0.9836611,0.9711864,0.9711864
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,read,([B)V,23,27,85.2%,"public void read(byte[] bytes) {
+        if (bytes == null) {
+            throw new IllegalArgumentException(""param 'bytes' is null."");
+        }
+
+        ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+
+        // read head data
+        byte[] headBytes = new byte[RpcHeadMeta.SIZE];
+        bais.read(headBytes, 0, RpcHeadMeta.SIZE);
+
+        // parse RPC head
+        head = new RpcHeadMeta();
+        head.read(headBytes);
+
+        // get RPC meta size
+        int metaSize = head.getMetaSize();
+        // read meta data
+        byte[] metaBytes = new byte[metaSize];
+        bais.read(metaBytes, 0, metaSize);
+
+        rpcMeta = new RpcMeta();
+        rpcMeta.read(metaBytes);
+
+        int attachmentSize = rpcMeta.getAttachmentSize();
+
+        // read message data
+        // message data size = totalsize - metasize - attachmentSize
+        int totalSize = head.getMessageSize();
+        int dataSize = totalSize - metaSize - attachmentSize;
+
+        if (dataSize > 0) {
+            data = new byte[dataSize];
+            bais.read(data, 0, dataSize);
+        }
+
+        // if need read attachment
+        if (attachmentSize > 0) {
+            attachment = new byte[attachmentSize];
+            bais.read(attachment, 0, attachmentSize);
+        }
+
+        try {
+            bais.close(); // ByteArrayInputStream close method is empty
+        } catch (IOException e) {
+            if (LOG.isLoggable(Level.FINEST)) {
+                LOG.log(Level.FINEST, e.getMessage());
+            }
+        }
+    }",697-746,0.95338166,0.97017145,0.97017145
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,getChunkStreamId,()Ljava/lang/Long;,4,6,66.7%,"public Long getChunkStreamId() {
+        if (rpcMeta == null) {
+            return null;
+        }
+        ChunkInfo chunkInfo = rpcMeta.getChunkInfo();
+        if (chunkInfo == null) {
+            return null;
+        }
+
+        return chunkInfo.getStreamId();
+    }",171-181,0.95695937,0.9695028,0.9695028
+com.baidu.jprotobuf.pbrpc.transport.ChannelPool,returnChannel,(Lcom/baidu/jprotobuf/pbrpc/transport/Connection;)V,4,8,50.0%,"public void returnChannel(Connection channel) {
+        try {
+            if (!clientConfig.isShortConnection()) {
+                pool.returnObject(channel);
+            } else {
+                if (channel.getFuture().channel().isOpen()) {
+                    channel.getFuture().channel().close();
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, e.getMessage(), e);
+        }
+    }",96-108,0.9510519,0.9679086,0.9679086
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,chunkInfo,(JI)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,6,6,100.0%,"public RpcDataPackage chunkInfo(long streamId, int chunkId) {
+        ChunkInfo chunkInfo = new ChunkInfo();
+        chunkInfo.setStreamId(streamId);
+        chunkInfo.setChunkId(chunkId);
+        RpcMeta rpcMeta = initRpcMeta();
+        rpcMeta.setChunkInfo(chunkInfo);
+        return this;
+    }",410-417,0.9526925,0.96740305,0.96740305
+com.baidu.jprotobuf.pbrpc.transport.RpcServer$1,operationComplete,(Lio/netty/channel/ChannelFuture;)V,4,6,66.7%,"public void operationComplete(ChannelFuture future) throws Exception {
+                if (future.isSuccess()) {
+                    channel = future.channel();
+                    initAfterBindPort(sa);
+                } else {
+                    shutdown();
+                    throw new Exception(""bind port failed:"" + sa.toString() + "" message:"" + future.toString());
+
+                }
+            }",371-380,0.94936097,0.9670603,0.9670603
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getKeepAliveTime,()I,1,1,100.0%,"public int getKeepAliveTime() {
+        return keepAliveTime;
+    }",206-208,0.9784422,0.9660264,0.9660264
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,serviceName,()Ljava/lang/String;,2,2,100.0%,"public RpcDataPackage serviceName(String serviceName) {
+        RpcRequestMeta request = initRequest();
+        request.setServiceName(serviceName);
+        return this;
+    }",259-263,0.9809625,0.9656958,0.9656958
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setChunkInfo,(Lcom/baidu/jprotobuf/pbrpc/data/ChunkInfo;)V,2,2,100.0%,"public void setChunkInfo(ChunkInfo chunkInfo) {
+        this.chunkInfo = chunkInfo;
+    }",295-297,0.9724527,0.9654505,0.9654505
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageEncoder,encode,(Lio/netty/channel/ChannelHandlerContext;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;Ljava/util/List;)V,15,16,93.8%,"@Override
+	protected void encode(ChannelHandlerContext ctx, RpcDataPackage msg,
+			List<Object> out) throws Exception {
+
+		RpcDataPackage dataPackage = msg;
+
+		byte[] encodeBytes = dataPackage.write();
+		if (encodeBytes != null) {
+			LOG.log(Level.FINE, ""Client send content byte size:""
+					+ encodeBytes.length);
+		} else {
+			throw new Exception(""byte is null from dataPackage"");
+		}
+
+		ByteBuf encodedMessage = Unpooled.copiedBuffer(encodeBytes);
+
+		if (chunkSize < 0) {
+			out.add(encodedMessage);
+			return ;
+		}
+
+		List<RpcDataPackage> list = dataPackage.chunk(chunkSize);
+		for (RpcDataPackage rpcDataPackage : list) {
+			encodeBytes = rpcDataPackage.write();
+			encodedMessage = Unpooled.copiedBuffer(encodeBytes);
+			out.add(encodedMessage);
+		}
+	}",82-109,0.9778475,0.9649585,0.9649585
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,setRpcMeta,(Lcom/baidu/jprotobuf/pbrpc/data/RpcMeta;)V,2,2,100.0%,"protected void setRpcMeta(RpcMeta rpcMeta) {
+        this.rpcMeta = rpcMeta;
+    }",536-538,0.95995194,0.9630396,0.9630396
+com.baidu.jprotobuf.pbrpc.server.RpcServiceRegistry,isAsyncMode,(Ljava/lang/String;Ljava/lang/String;)Z,2,2,100.0%,"public boolean isAsyncMode(String serviceName, String methodName) {
+        String makeSignature = ServiceSignatureUtils.makeSignature(serviceName, methodName);
+        return asyncServiceMap.contains(makeSignature);
+    }",239-242,0.9730845,0.9629132,0.9629132
+com.baidu.jprotobuf.pbrpc.transport.ChannelPoolObjectFactory,activateObject,(Lorg/apache/commons/pool2/PooledObject;)V,1,1,100.0%,"public void activateObject(PooledObject<Connection> p) throws Exception {
+    }",137-138,0.9781592,0.96249783,0.96249783
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setExtFields,(Ljava/util/List;)V,2,2,100.0%,"public void setExtFields(List<RpcRequestMetaExtField> extFields) {
+        this.extFields = extFields;
+    }",253-255,0.9652414,0.9613708,0.9613708
+com.baidu.jprotobuf.pbrpc.transport.ChannelPoolObjectFactory,validateObject,(Lorg/apache/commons/pool2/PooledObject;)Z,3,3,100.0%,"public boolean validateObject(PooledObject<Connection> p) {
+        Connection c = p.getObject();
+        Channel channel = c.getFuture().channel();
+        return channel.isOpen() && channel.isActive();
+
+    }",124-129,0.97618234,0.9612801,0.9612801
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,copy,()Lcom/baidu/jprotobuf/pbrpc/data/RpcMeta;,10,12,83.3%,"public RpcMeta copy() {
+        RpcMeta rpcMeta = new RpcMeta();
+
+        if (chunkInfo != null) {
+            rpcMeta.setChunkInfo(chunkInfo.copy());
+        }
+        if (request != null) {
+            rpcMeta.setRequest(request.copy());
+        }
+        if (response != null) {
+            rpcMeta.setResponse(response.copy());
+        }
+        rpcMeta.setAttachmentSize(attachmentSize);
+        rpcMeta.setAuthenticationData(authenticationData);
+        rpcMeta.setCompressType(compressType);
+        rpcMeta.setCorrelationId(correlationId);
+
+        return rpcMeta;
+    }",261-279,0.94291306,0.96103543,0.96103543
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcClientServiceHandler,channelRead0,(Lio/netty/channel/ChannelHandlerContext;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,12,21,57.1%,"@Override
+    protected void channelRead0(ChannelHandlerContext ctx, RpcDataPackage dataPackage) throws Exception {
+        Long correlationId = dataPackage.getRpcMeta().getCorrelationId();
+        RpcClientCallState state = rpcClient.removePendingRequest(correlationId);
+
+        Integer errorCode = ErrorCodes.ST_SUCCESS;
+        RpcResponseMeta response = dataPackage.getRpcMeta().getResponse();
+        if (response != null) {
+            errorCode = response.getErrorCode();
+        }
+
+        if (!ErrorCodes.isSuccess(errorCode)) {
+            if (state != null) {
+                String error = response.getErrorText();
+                if (includeRemoteServerInfoOnError) {
+                    SocketAddress remoteAddress = ctx.channel().remoteAddress();
+                    error = ""[error with remote info:"" + remoteAddress + ""]"";
+                }
+                state.handleFailure(errorCode, error);
+            } else {
+                ctx.fireChannelReadComplete();
+                throw new Exception(response.getErrorText());
+            }
+        } else {
+            if (state != null) {
+                state.setDataPackage(dataPackage);
+                state.handleResponse(state.getDataPackage());
+            }
+        }
+        ctx.fireChannelReadComplete();
+    }",56-86,0.94191647,0.960915,0.960915
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getExtFieldsAsMap,()Ljava/util/Map;,5,7,71.4%,"public Map<String, String> getExtFieldsAsMap() {
+        if (extFields == null) {
+            return Collections.emptyMap();
+        }
+
+        Map<String, String> ret = new HashMap<String, String>();
+        for (RpcRequestMetaExtField rpcRequestMetaExtField : extFields) {
+            ret.put(rpcRequestMetaExtField.getKey(), rpcRequestMetaExtField.getValue());
+        }
+        return ret;
+    }",236-246,0.94408625,0.96006894,0.96006894
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,isFinalPackage,()Z,4,6,66.7%,"public boolean isFinalPackage() {
+        if (rpcMeta == null) {
+            return true;
+        }
+        ChunkInfo chunkInfo = rpcMeta.getChunkInfo();
+        if (chunkInfo == null) {
+            return true;
+        }
+
+        return chunkInfo.getChunkId() == -1;
+    }",154-164,0.9441819,0.9590353,0.9590353
+com.baidu.jprotobuf.pbrpc.utils.ServiceSignatureUtils,makeSignature,(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;,1,1,100.0%,"public static String makeSignature(String serviceName, String methodName) {
+        return serviceName + '!' + methodName;
+    }",33-35,0.97616786,0.95857865,0.95857865
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getReaderIdleTime,()I,1,1,100.0%,"public int getReaderIdleTime() {
+        return readerIdleTime;
+    }",301-303,0.9731166,0.95807064,0.95807064
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageCompressHandler,encode,(Lio/netty/channel/ChannelHandlerContext;Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;Ljava/util/List;)V,11,13,84.6%,"@Override
+	protected void encode(ChannelHandlerContext ctx, RpcDataPackage msg,
+			List<Object> out) throws Exception {
+		RpcDataPackage dataPackage = msg;
+
+		// check if do compress
+		Integer compressType = dataPackage.getRpcMeta().getCompressType();
+		Compress compress = null;
+		if (compressType == RpcMeta.COMPERESS_GZIP) {
+			compress = new GZipCompress();
+		} else if (compressType == RpcMeta.COMPRESS_SNAPPY) {
+		    compress = new SnappyCompress();
+		}
+
+		if (compress != null) {
+			byte[] data = dataPackage.getData();
+			data = compress.compress(data);
+			dataPackage.data(data);
+		}
+		out.add(dataPackage);
+	}",44-64,0.97251695,0.95721966,0.95721966
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageDecoder,decode,(Lio/netty/channel/ChannelHandlerContext;Lio/netty/buffer/ByteBuf;Ljava/util/List;)V,4,4,100.0%,"@Override
+	protected void decode(ChannelHandlerContext ctx, ByteBuf in,
+			List<Object> out) throws Exception {
+		Object decoded = decode(ctx, in);
+		if(decoded!=null){
+			out.add(decoded);
+		}
+	}",122-129,0.9718649,0.9563603,0.9563603
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageDecoder,decode,(Lio/netty/channel/ChannelHandlerContext;Lio/netty/buffer/ByteBuf;)Ljava/lang/Object;,29,36,80.6%,"@Override
+	protected void decode(ChannelHandlerContext ctx, ByteBuf in,
+			List<Object> out) throws Exception {
+		Object decoded = decode(ctx, in);
+		if(decoded!=null){
+			out.add(decoded);
+		}
+	}",122-129,0.9718649,0.9563603,0.9563603
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setAuthenticationData,([B)V,2,2,100.0%,"public void setAuthenticationData(byte[] authenticationData) {
+        this.authenticationData = authenticationData;
+    }",204-206,0.96688527,0.95414305,0.95414305
+com.baidu.jprotobuf.pbrpc.EchoClientAttachmentHandler,handleResponse,([BLjava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V,2,2,100.0%,"public void handleResponse(byte[] response, String serviceName, String methodName, Object... params) {
+        Assert.assertEquals(EchoServerAttachmentHandler.class.getName(), new String(response));
+
+    }",49-52,0.97232836,0.95342267,0.95342267
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,write,()[B,27,31,87.1%,"public byte[] write() {
+        if (head == null) {
+            throw new RuntimeException(""property 'head' is null."");
+        }
+        if (rpcMeta == null) {
+            throw new RuntimeException(""property 'rpcMeta' is null."");
+        }
+
+        int totolSize = 0;
+
+        // set dataSize
+        int dataSize = 0;
+        if (data != null) {
+            dataSize = data.length;
+            totolSize += dataSize;
+        }
+
+        // set attachment size
+        int attachmentSize = 0;
+        if (attachment != null) {
+            attachmentSize = attachment.length;
+            totolSize += attachmentSize;
+        }
+        rpcMeta.setAttachmentSize(attachmentSize);
+
+        // get RPC meta data
+        byte[] rpcMetaBytes = rpcMeta.write();
+        int rpcMetaSize = rpcMetaBytes.length;
+        totolSize += rpcMetaSize;
+        head.setMetaSize(rpcMetaSize);
+        head.setMessageSize(totolSize); // set message body size
+
+        // total size should add head size
+        totolSize = totolSize + RpcHeadMeta.SIZE;
+        try {
+            // join all byte array
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(totolSize);
+            // write head
+            baos.write(head.write());
+
+            // write meta data
+            baos.write(rpcMetaBytes);
+
+            // write data
+            if (data != null) {
+                baos.write(data);
+            }
+
+            if (attachment != null) {
+                baos.write(attachment);
+            }
+
+            byte[] ret = baos.toByteArray();
+            return ret;
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+
+    }",632-690,0.93229985,0.95284593,0.95284593
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getWriterIdleTime,()I,1,1,100.0%,"public int getWriterIdleTime() {
+        return writerIdleTime;
+    }",323-325,0.9672107,0.9523109,0.9523109
+com.baidu.jprotobuf.pbrpc.transport.RpcServer,shutdown,()V,11,12,91.7%,"public void shutdown() {
+        stop();
+        if (channel != null && channel.isOpen()) {
+            channel.close();
+        }
+
+        bossGroup.shutdownGracefully();
+        workerGroup.shutdownGracefully();
+
+        if (es != null) {
+            es.shutdown();
+        }
+
+        if (rpcServerPipelineInitializer != null) {
+            rpcServerPipelineInitializer.close();
+        }
+
+        if (httpServer != null) {
+            httpServer.shutdownNow();
+        }
+
+    }",441-462,0.93171185,0.951889,0.951889
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcClientServiceHandler,channelInactive,(Lio/netty/channel/ChannelHandlerContext;)V,2,2,100.0%,"@Override
+    public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+        handleChannelError(ctx, new RpcChannelErrorException(""Channel inactive error!""));
+    }",117-120,0.96776354,0.9490744,0.9490744
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,shutdown,()V,10,10,100.0%,"public void shutdown() {
+        if (this.workerGroup != null) {
+            this.workerGroup.shutdownGracefully();
+        }
+        if (channelPool != null) {
+            channelPool.stop();
+        }
+
+        // to check instance count
+        int count = INSTANCE_COUNT.decrementAndGet();
+        if (count == 0) { // no current instance count try to stop old
+            if (timer != null) {
+                timer.stop();
+
+                // reset timer
+                timer = createTimer(); // 初始化定时器
+            }
+        }
+    }",248-266,0.931286,0.9484226,0.9484226
+com.baidu.jprotobuf.pbrpc.transport.handler.ErrorCodes,isSuccess,(I)Z,1,1,100.0%,"public static boolean isSuccess(int errorCode) {
+        return ST_SUCCESS == errorCode;
+    }",49-51,0.96496224,0.94776094,0.94776094
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,createTimer,()Lio/netty/util/Timer;,2,2,100.0%,"private static Timer createTimer() {
+        Timer timer = new HashedWheelTimer(Executors.defaultThreadFactory(), DEFAULT_TICK_DURATION,
+                TimeUnit.MILLISECONDS, DEFAULT_TICKS_PER_WHEEL);
+        return timer;
+    }",74-78,0.9640451,0.94714355,0.94714355
+com.baidu.jprotobuf.pbrpc.transport.BlockingRpcCallback,run,(Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,7,12,58.3%,"public void run(RpcDataPackage message) {
+        this.message = message;
+        if (callbackDone != null) {
+            try {
+                callbackDone.done(message);
+            } catch (Exception e) {
+                if (LOG.isLoggable(Level.FINE)) {
+                    LOG.log(Level.FINE, e.getMessage(), e);
+                }
+            }
+        }
+        synchronized (this) {
+            done = true;
+            this.notifyAll();
+        }
+        
+    }",69-85,0.9247783,0.9462848,0.9462848
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getExtFields,()Ljava/util/List;,1,1,100.0%,"public List<RpcRequestMetaExtField> getExtFields() {
+        return extFields;
+    }",227-229,0.96494985,0.946281,0.946281
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcServiceHandler$BackgroundTask,run,()V,38,73,52.1%,"@Override
+        public void run() {
+            long time = System.currentTimeMillis();
+
+            if (dataPackage.getRpcMeta().getResponse() != null) {
+                Integer errorCode = dataPackage.getRpcMeta().getResponse().getErrorCode();
+                if (errorCode != null && errorCode > 0) {
+                    dataPackage.data(null);
+                    dataPackage.attachment(null);
+                    ctx.writeAndFlush(dataPackage);
+                    return;
+                }
+            }
+            
+
+            RpcMeta rpcMeta = dataPackage.getRpcMeta();
+            String serviceName = rpcMeta.getRequest().getServiceName();
+            String methodName = rpcMeta.getRequest().getMethodName();
+            
+            // check if async mode
+            boolean asyncMode = rpcServiceRegistry.isAsyncMode(serviceName, methodName);
+            if (asyncMode) {
+                
+                RpcDataPackage copy = dataPackage.copy();
+                
+                copy.errorCode(ErrorCodes.ST_SUCCESS);
+                copy.data(null);
+                copy.attachment(null);
+                ctx.writeAndFlush(copy);
+                
+                return;
+            }
+
+            Long logId = rpcMeta.getRequest().getLogId();
+            // set log id to holder
+            LogIdThreadLocalHolder.setLogId(logId);
+            RpcServiceHandleContext.setChannelHandlerContext(ctx);
+            try {
+                RpcHandler handler = rpcServiceRegistry.lookupService(serviceName, methodName);
+                if (handler == null) {
+                    String message = ""service name '"" + serviceName + ""' and methodName '"" + methodName + ""' not found"";
+                    LOG.log(Level.WARNING, message);
+                    dataPackage.errorCode(ErrorCodes.ST_SERVICE_NOTFOUND);
+                    dataPackage.errorText(message);
+                } else {
+
+                    byte[] data = dataPackage.getData();
+                    RpcData request = new RpcData();
+                    request.setLogId(dataPackage.getRpcMeta().getRequest().getLogId());
+                    request.setData(data);
+                    request.setAttachment(dataPackage.getAttachment());
+                    if (dataPackage.getRpcMeta() != null) {
+                        request.setAuthenticationData(dataPackage.getRpcMeta().getAuthenticationData());
+                    }
+                    request.setExtraParams(dataPackage.getRpcMeta().getRequest().getExtraParam());
+                    request.setExtFields(dataPackage.getRpcMeta().getRequest().getExtFieldsAsMap());
+                    try {
+                        // set trace info
+                        Trace trace = dataPackage.trace();
+                        trace.stepInto();
+                        TraceContext.setTrace(trace);
+                        
+                        RpcData response = handler.doHandle(request);
+                        dataPackage.data(response.getData());
+                        dataPackage.attachment(response.getAttachment());
+                        dataPackage.authenticationData(response.getAuthenticationData());
+
+                        dataPackage.errorCode(ErrorCodes.ST_SUCCESS);
+                        dataPackage.errorText(null);
+
+                    } catch (InvocationTargetException e) {
+                        Throwable targetException = e.getTargetException();
+                        if (targetException == null) {
+                            targetException = e;
+                        }
+
+                        LOG.log(Level.SEVERE, targetException.getMessage(), targetException);
+                        // catch business exception
+                        dataPackage.errorCode(ErrorCodes.ST_ERROR);
+                        dataPackage.errorText(targetException.getMessage());
+                        handleException(dataPackage, exceptionCatcher, e);
+                    } catch (Exception e) {
+                        LOG.log(Level.SEVERE, e.getMessage(), e.getCause());
+                        // catch business exception
+                        dataPackage.errorCode(ErrorCodes.ST_ERROR);
+                        dataPackage.errorText(e.getMessage());
+                        handleException(dataPackage, exceptionCatcher, e);
+                    }
+                }
+
+                // We do not need to write a ChannelBuffer here.
+                // We know the encoder inserted at TelnetPipelineFactory will do
+                // the
+                // conversion.
+                if (!asyncMode) {
+                    ctx.writeAndFlush(dataPackage);
+                }
+            } catch (Exception t) {
+                ErrorDataException exception = new ErrorDataException(t.getMessage(), t);
+                exception.setErrorCode(ErrorCodes.ST_ERROR);
+                exception.setRpcDataPackage(dataPackage);
+                throw new RuntimeException(exception.getMessage(), exception);
+            } finally {
+                LOG.fine(""RPC server invoke method '"" + methodName + ""' time took:""
+                        + (System.currentTimeMillis() - time) + "" ms"");
+
+                LogIdThreadLocalHolder.clearLogId();
+                RpcServiceHandleContext.clearChannelHandlerContext();
+            }
+        }",171-280,0.92159706,0.9445444,0.9445444
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getParentSpanId,()Ljava/lang/Long;,1,1,100.0%,"public Long getParentSpanId() {
+        return parentSpanId;
+    }",298-300,0.9569665,0.9441777,0.9441777
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcDataPackageDecoder$1,run,()V,2,16,12.5%,"public void run() {
+                    while (!stopChunkPackageTimeoutClean) {
+                        
+                        if (!tempTrunkPackages.isEmpty()) {
+                            
+                            Map<Long, RpcDataPackage> currentCheckPackage;
+                            currentCheckPackage = new HashMap<Long, RpcDataPackage>(tempTrunkPackages);
+                            
+                            Iterator<Entry<Long, RpcDataPackage>> iter = currentCheckPackage.entrySet().iterator();
+                            while (iter.hasNext()) {
+                                Entry<Long, RpcDataPackage> entry = iter.next();
+                                
+                                if (entry.getValue().getTimeStamp() + chunkPackageTimeout > System.currentTimeMillis()) {
+                                    // get time out chunk package, do clean action
+                                    tempTrunkPackages.remove(entry.getValue());
+                                    LOG.log(Level.SEVERE, ""Found chunk package time out long than "" + chunkPackageTimeout
+                                            + ""(ms) will clean up correlationId:""
+                                            + entry.getValue().getRpcMeta().getCorrelationId());
+                                }
+                            }
+                        }
+                        
+                        try {
+                            Thread.sleep(DEFAULT_CLEANUP_INTERVAL);
+                        } catch (Exception e) {
+                            LOG.log(Level.SEVERE, e.getMessage(), e);
+                        }
+                        
+                    }
+                    
+                }",83-113,0.9198197,0.9439512,0.9439512
+com.baidu.jprotobuf.pbrpc.server.RpcServiceRegistry,lookupService,(Ljava/lang/String;Ljava/lang/String;)Lcom/baidu/jprotobuf/pbrpc/RpcHandler;,2,2,100.0%,"public RpcHandler lookupService(String serviceName, String methodName) {
+        String methodSignature = getMethodSignature(serviceName, methodName);
+        return serviceMap.get(methodSignature);
+    }",299-302,0.9631972,0.9437643,0.9437643
+com.baidu.jprotobuf.pbrpc.transport.RpcClientCallState,setDataPackage,(Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,2,2,100.0%,"public void setDataPackage(RpcDataPackage dataPackage) {
+        this.dataPackage = dataPackage;
+    }",137-139,0.9510747,0.9414268,0.9414268
+com.baidu.jprotobuf.pbrpc.transport.ChannelPoolObjectFactory,passivateObject,(Lorg/apache/commons/pool2/PooledObject;)V,2,2,100.0%,"public void passivateObject(PooledObject<Connection> p) throws Exception {
+        p.getObject().clearRequests();
+    }",146-148,0.9600171,0.9400621,0.9400621
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,getRpcClientOptions,()Lcom/baidu/jprotobuf/pbrpc/transport/RpcClientOptions;,1,1,100.0%,"public RpcClientOptions getRpcClientOptions() {
+        return rpcClientOptions;
+    }",209-211,0.95851976,0.93926233,0.93926233
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setParentSpanId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setParentSpanId(Long parentSpanId) {
+        this.parentSpanId = parentSpanId;
+    }",307-309,0.9219567,0.93860394,0.93860394
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setCompressType,(Ljava/lang/Integer;)V,2,2,100.0%,"public void setCompressType(Integer compressType) {
+        this.compressType = compressType;
+    }",136-138,0.9480122,0.935909,0.935909
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getChunkPackageTimeout,()I,1,1,100.0%,"public int getChunkPackageTimeout() {
+        return chunkPackageTimeout;
+    }",415-417,0.95508236,0.93574154,0.93574154
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,getRpcMeta,()Lcom/baidu/jprotobuf/pbrpc/data/RpcMeta;,1,1,100.0%,"public RpcMeta getRpcMeta() {
+        return rpcMeta;
+    }",527-529,0.9512447,0.93153775,0.93153775
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,removePendingRequest,(J)Lcom/baidu/jprotobuf/pbrpc/transport/RpcClientCallState;,1,1,100.0%,"public RpcClientCallState removePendingRequest(long seqId) {
+        return requestMap.remove(seqId);
+    }",145-147,0.9514743,0.9312189,0.9312189
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getChunkInfo,()Lcom/baidu/jprotobuf/pbrpc/data/ChunkInfo;,1,1,100.0%,"public ChunkInfo getChunkInfo() {
+        return chunkInfo;
+    }",286-288,0.9498382,0.93029135,0.93029135
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,getTimer,()Lio/netty/util/Timer;,1,1,100.0%,"public Timer getTimer() {
+        return timer;
+    }",200-202,0.95103544,0.93011224,0.93011224
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,authenticationData,([B)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,3,3,100.0%,"public RpcDataPackage authenticationData(byte[] authenticationData) {
+        RpcMeta rpcMeta = initRpcMeta();
+        rpcMeta.setAuthenticationData(authenticationData);
+        return this;
+    }",325-329,0.9488071,0.9297707,0.9297707
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,getChunkSize,()J,1,1,100.0%,"public long getChunkSize() {
+        return chunkSize;
+    }",535-537,0.9491316,0.92899793,0.92899793
+com.baidu.jprotobuf.pbrpc.transport.Connection,getFuture,()Lio/netty/channel/ChannelFuture;,1,1,100.0%,"public ChannelFuture getFuture() {
+        return future;
+    }",65-67,0.94933033,0.92898685,0.92898685
+com.baidu.jprotobuf.pbrpc.transport.BlockingRpcCallback,getMessage,()Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,1,1,100.0%,"public RpcDataPackage getMessage() {
+        return message;
+    }",92-94,0.9498275,0.92877686,0.92877686
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,isChunkPackage,()Z,1,1,100.0%,"public boolean isChunkPackage() {
+        return getChunkStreamId() != null;
+    }",145-147,0.94699275,0.9280705,0.9280705
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,getMagicCode,()[B,1,1,100.0%,"public byte[] getMagicCode() {
+        return magicCode;
+    }",48-50,0.9495441,0.9278535,0.9278535
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,isInnerResuePool,()Z,1,1,100.0%,"public boolean isInnerResuePool() {
+        return innerResuePool;
+    }",223-225,0.9437485,0.9276855,0.9276855
+com.baidu.jprotobuf.pbrpc.utils.ArrayUtils,subarray,([BII)[B,8,12,66.7%,"public static byte[] subarray(byte[] array, int startIndexInclusive, int endIndexExclusive) {
+        if (array == null) {
+            return null;
+        }
+        if (startIndexInclusive < 0) {
+            startIndexInclusive = 0;
+        }
+        if (endIndexExclusive > array.length) {
+            endIndexExclusive = array.length;
+        }
+        int newSize = endIndexExclusive - startIndexInclusive;
+        if (newSize <= 0) {
+            return EMPTY_BYTE_ARRAY;
+        }
+
+        byte[] subarray = new byte[newSize];
+        System.arraycopy(array, startIndexInclusive, subarray, 0, newSize);
+        return subarray;
+    }",65-83,0.90287614,0.92681503,0.92681503
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getRequest,()Lcom/baidu/jprotobuf/pbrpc/data/RpcRequestMeta;,1,1,100.0%,"public RpcRequestMeta getRequest() {
+        return request;
+    }",88-90,0.9476895,0.9260292,0.9260292
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getAuthenticationData,()[B,1,1,100.0%,"public byte[] getAuthenticationData() {
+        return authenticationData;
+    }",195-197,0.94838995,0.9257078,0.9257078
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setTraceKey,(Ljava/lang/String;)V,2,2,100.0%,"public void setTraceKey(String traceKey) {
+        this.traceKey = traceKey;
+    }",325-327,0.9354455,0.92513555,0.92513555
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,getIdleTimeout,()I,1,1,100.0%,"public int getIdleTimeout() {
+        return idleTimeout;
+    }",371-373,0.9459893,0.92462575,0.92462575
+com.baidu.jprotobuf.pbrpc.transport.RpcClientCallState,getDataPackage,()Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,1,1,100.0%,"public RpcDataPackage getDataPackage() {
+        return dataPackage;
+    }",128-130,0.9457648,0.9243651,0.9243651
+com.baidu.jprotobuf.pbrpc.data.ChunkInfo,getChunkId,()J,1,1,100.0%,"public long getChunkId() {
+        return chunkId;
+    }",68-70,0.94203204,0.92110324,0.92110324
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,getResponse,()Lcom/baidu/jprotobuf/pbrpc/data/RpcResponseMeta;,1,1,100.0%,"public RpcResponseMeta getResponse() {
+        return response;
+    }",106-108,0.94229776,0.91983384,0.91983384
+com.baidu.jprotobuf.pbrpc.transport.RpcChannel,releaseConnection,(Lcom/baidu/jprotobuf/pbrpc/transport/Connection;)V,2,2,100.0%,"public void releaseConnection(Connection connection) {
+        channelPool.returnChannel(connection);
+    }",96-98,0.9418214,0.9183831,0.9183831
+com.baidu.jprotobuf.pbrpc.transport.Connection,consumeRequest,()Lcom/baidu/jprotobuf/pbrpc/transport/RpcClientCallState;,1,1,100.0%,"public RpcClientCallState consumeRequest() {
+        return requestQueue.poll();
+    }",111-113,0.9405254,0.9180402,0.9180402
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,getAttachment,()[B,1,1,100.0%,"public byte[] getAttachment() {
+        return attachment;
+    }",581-583,0.9375194,0.91523343,0.91523343
+com.baidu.jprotobuf.pbrpc.transport.RpcClientCallState,handleResponse,(Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;)V,3,3,100.0%,"public void handleResponse(RpcDataPackage response) {
+        this.timeout.cancel();
+        callback(response);
+    }",214-217,0.93784076,0.91496027,0.91496027
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getExtraParam,()[B,1,1,100.0%,"public byte[] getExtraParam() {
+        return extraParam;
+    }",198-200,0.93642795,0.9134602,0.9134602
+com.baidu.jprotobuf.pbrpc.intercept.MethodInvocationInfo,getMethod,()Ljava/lang/reflect/Method;,1,1,100.0%,"public Method getMethod() {
+        return method;
+    }",103-105,0.93550014,0.9129271,0.9129271
+com.baidu.jprotobuf.pbrpc.utils.LogIdThreadLocalHolder,clearLogId,()V,2,2,100.0%,"public static void clearLogId() {
+        LOG_ID_HOLDER.remove();
+    }",52-54,0.93626034,0.9125352,0.9125352
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,getData,()[B,1,1,100.0%,"public byte[] getData() {
+        return data;
+    }",545-547,0.93514466,0.91202176,0.91202176
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,errorText,(Ljava/lang/String;)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,3,3,100.0%,"public RpcDataPackage errorText(String errorText) {
+        RpcResponseMeta response = initResponse();
+        response.setErrorText(errorText);
+        return this;
+    }",385-389,0.93488944,0.9120161,0.9120161
+com.baidu.jprotobuf.pbrpc.utils.TalkTimeoutController,clearTalkTimeout,()V,2,2,100.0%,"public static void clearTalkTimeout() {
+        TALK_TIMEOUT.remove();
+    }",80-82,0.9340957,0.91007584,0.91007584
+com.baidu.jprotobuf.pbrpc.server.RpcServiceHandleContext,setChannelHandlerContext,(Lio/netty/channel/ChannelHandlerContext;)V,2,2,100.0%,"public static void setChannelHandlerContext(ChannelHandlerContext chc) {
+        CHANNEL_CONTEXT.set(chc);
+    }",37-39,0.93201476,0.908998,0.908998
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,getMaxSize,()I,1,1,100.0%,"public int getMaxSize() {
+        return maxSize;
+    }",643-645,0.9292781,0.9083605,0.9083605
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getMaxSize,()I,1,1,100.0%,"public int getMaxSize() {
+        return maxSize;
+    }",433-435,0.9292781,0.9083605,0.9083605
+com.baidu.jprotobuf.pbrpc.transport.RpcServerOptions,getHttpServerPort,()I,1,1,100.0%,"public int getHttpServerPort() {
+        return httpServerPort;
+    }",487-489,0.9290997,0.90659153,0.90659153
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setCorrelationId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setCorrelationId(Long correlationId) {
+        this.correlationId = correlationId;
+    }",165-167,0.91162574,0.90515494,0.90515494
+com.baidu.jprotobuf.pbrpc.transport.RpcServer,stop,()V,2,2,100.0%,"public void stop() {
+        stop.set(true);
+    }",416-418,0.927991,0.9049246,0.9049246
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,copyReference,(Lcom/baidu/jprotobuf/pbrpc/data/RpcMeta;)V,9,10,90.0%,"private void copyReference(RpcMeta meta) {
+        if (meta == null) {
+            return;
+        }
+        setRequest(meta.getRequest());
+        setResponse(meta.getResponse());
+        setAttachmentSize(meta.getAttachmentSize());
+        setAuthenticationData(meta.getAuthenticationData());
+        setCompressType(meta.getCompressType());
+        setCorrelationId(meta.getCorrelationId());
+        setChunkInfo(meta.getChunkInfo());
+    }",243-254,0.87805235,0.9035243,0.9035243
+com.baidu.jprotobuf.pbrpc.server.RpcServiceHandleContext,clearChannelHandlerContext,()V,2,2,100.0%,"public static void clearChannelHandlerContext() {
+        CHANNEL_CONTEXT.remove();
+    }",54-56,0.92672145,0.9020453,0.9020453
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getTraceKey,()Ljava/lang/String;,1,1,100.0%,"public String getTraceKey() {
+        return traceKey;
+    }",316-318,0.92222375,0.89998966,0.89998966
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,setHead,(Lcom/baidu/jprotobuf/pbrpc/data/RpcHeadMeta;)V,2,2,100.0%,"public void setHead(RpcHeadMeta head) {
+        this.head = head;
+    }",518-520,0.9178947,0.89697397,0.89697397
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getTraceId,()Ljava/lang/Long;,1,1,100.0%,"public Long getTraceId() {
+        return traceId;
+    }",262-264,0.91893536,0.8967972,0.8967972
+com.baidu.jprotobuf.pbrpc.EchoServerAttachmentHandler,handleAttachement,([BLjava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)[B,2,2,100.0%,"public byte[] handleAttachement(byte[] response, String serviceName, String methodName, Object... params) {
+        Assert.assertEquals(EchoClientAttachmentHandler.class.getName(), new String(response));
+        return EchoServerAttachmentHandler.class.getName().getBytes();
+    }",37-40,0.9186566,0.89257425,0.89257425
+com.baidu.jprotobuf.pbrpc.data.ChunkInfo,setChunkId,(J)V,2,2,100.0%,"public void setChunkId(long chunkId) {
+        this.chunkId = chunkId;
+    }",77-79,0.89670193,0.88984627,0.88984627
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getSpanId,()Ljava/lang/Long;,1,1,100.0%,"public Long getSpanId() {
+        return spanId;
+    }",280-282,0.90820813,0.88675475,0.88675475
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,getMessageSize,()I,1,1,100.0%,"public int getMessageSize() {
+        return messageSize;
+    }",93-95,0.9081487,0.88564825,0.88564825
+com.baidu.jprotobuf.pbrpc.transport.RpcClient,stop,()V,2,2,100.0%,"public void stop() {
+        shutdown();
+    }",271-273,0.9075484,0.8833627,0.8833627
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setTraceId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setTraceId(Long traceId) {
+        this.traceId = traceId;
+    }",271-273,0.89088124,0.8826359,0.8826359
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,errorCode,(I)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,3,3,100.0%,"public RpcDataPackage errorCode(int errorCode) {
+        RpcResponseMeta response = initResponse();
+        response.setErrorCode(errorCode);
+        return this;
+    }",373-377,0.905,0.8808618,0.8808618
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,copy,(Lcom/baidu/jprotobuf/pbrpc/data/RpcRequestMeta;)V,11,12,91.7%,"private void copy(RpcRequestMeta meta) {
+        if (meta == null) {
+            return;
+        }
+        setLogId(meta.getLogId());
+        setMethodName(meta.getMethodName());
+        setServiceName(meta.getServiceName());
+        setExtraParam(meta.getExtraParam());
+        setTraceId(meta.getTraceId());
+        setSpanId(meta.getSpanId());
+        setParentSpanId(meta.getParentSpanId());
+        setExtFields(meta.getExtFields());
+        setTraceKey(meta.getTraceKey());
+    }",160-173,0.8482004,0.87878275,0.87878275
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,copy,()Lcom/baidu/jprotobuf/pbrpc/data/RpcRequestMeta;,3,3,100.0%,"private void copy(RpcRequestMeta meta) {
+        if (meta == null) {
+            return;
+        }
+        setLogId(meta.getLogId());
+        setMethodName(meta.getMethodName());
+        setServiceName(meta.getServiceName());
+        setExtraParam(meta.getExtraParam());
+        setTraceId(meta.getTraceId());
+        setSpanId(meta.getSpanId());
+        setParentSpanId(meta.getParentSpanId());
+        setExtFields(meta.getExtFields());
+        setTraceKey(meta.getTraceKey());
+    }",160-173,0.8482004,0.87878275,0.87878275
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setResponse,(Lcom/baidu/jprotobuf/pbrpc/data/RpcResponseMeta;)V,2,2,100.0%,"public void setResponse(RpcResponseMeta response) {
+        this.response = response;
+    }",115-117,0.90168214,0.87576395,0.87576395
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setRequest,(Lcom/baidu/jprotobuf/pbrpc/data/RpcRequestMeta;)V,2,2,100.0%,"public void setRequest(RpcRequestMeta request) {
+        this.request = request;
+    }",97-99,0.89461666,0.87097037,0.87097037
+com.baidu.jprotobuf.pbrpc.utils.TalkTimeoutController,isEnableOnce,()Z,1,1,100.0%,"public static boolean isEnableOnce() {
+        return enableOnce;
+    }",46-48,0.8940352,0.8696698,0.8696698
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setExtraParam,([B)V,2,2,100.0%,"public void setExtraParam(byte[] extraParam) {
+        this.extraParam = extraParam;
+    }",207-209,0.87528163,0.86899936,0.86899936
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,getMetaSize,()I,1,1,100.0%,"public int getMetaSize() {
+        return metaSize;
+    }",111-113,0.8889016,0.8655844,0.8655844
+com.baidu.jprotobuf.pbrpc.transport.Connection,clearRequests,()V,2,2,100.0%,"public void clearRequests() {
+        requestQueue.clear();
+    }",118-120,0.8900086,0.8639768,0.8639768
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,isIncludeRemoteServerInfoOnError,()Z,1,1,100.0%,"public boolean isIncludeRemoteServerInfoOnError() {
+        return includeRemoteServerInfoOnError;
+    }",130-132,0.8774097,0.8582627,0.8582627
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,setAttachment,([B)V,2,2,100.0%,"public void setAttachment(byte[] attachment) {
+        this.attachment = attachment;
+    }",590-592,0.87165487,0.84840715,0.84840715
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,mergeData,([B)V,8,11,72.7%,"public void mergeData(byte[] data) {
+        if (data == null) {
+            return;
+        }
+        if (this.data == null) {
+            this.data = data;
+            return;
+        }
+
+        int len = this.data.length + data.length;
+        byte[] newData = new byte[len];
+        System.arraycopy(this.data, 0, newData, 0, this.data.length);
+        System.arraycopy(data, 0, newData, this.data.length, data.length);
+        this.data = newData;
+    }",124-138,0.81548256,0.8442973,0.8442973
+com.baidu.jprotobuf.pbrpc.data.ChunkInfo,getStreamId,()Ljava/lang/Long;,1,1,100.0%,"public Long getStreamId() {
+        return streamId;
+    }",50-52,0.8688959,0.84331393,0.84331393
+com.baidu.jprotobuf.pbrpc.transport.RpcServerPipelineInitializer,close,()V,4,4,100.0%,"public void close() {
+        RpcDataPackageDecoder rpcDataPackageDecoder =
+                new RpcDataPackageDecoder(this.rpcServerOptions.getChunkPackageTimeout());
+        // to close the static thread pool
+        rpcDataPackageDecoder.close();
+    }",143-148,0.8454561,0.82549846,0.82549846
+com.baidu.jprotobuf.pbrpc.transport.RpcClientOptions,isShortConnection,()Z,1,1,100.0%,"public boolean isShortConnection() {
+        return shortConnection;
+    }",407-409,0.8505006,0.8253308,0.8253308
+com.baidu.jprotobuf.pbrpc.data.RpcMeta,setAttachmentSize,(Ljava/lang/Integer;)V,2,2,100.0%,"public void setAttachmentSize(Integer attachmentSize) {
+        this.attachmentSize = attachmentSize;
+    }",186-188,0.8339675,0.8249591,0.8249591
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getLogId,()Ljava/lang/Long;,1,1,100.0%,"public Long getLogId() {
+        return logId;
+    }",119-121,0.84530836,0.8195964,0.8195964
+com.baidu.jprotobuf.pbrpc.transport.BlockingRpcCallback,isDone,()Z,1,1,100.0%,"public boolean isDone() {
+        return done;
+    }",101-103,0.84199,0.8189424,0.8189424
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,setData,([B)V,2,2,100.0%,"public void setData(byte[] data) {
+        this.data = data;
+    }",554-556,0.8422322,0.8162469,0.8162469
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setSpanId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setSpanId(Long spanId) {
+        this.spanId = spanId;
+    }",289-291,0.81498176,0.8132683,0.8132683
+com.baidu.jprotobuf.pbrpc.transport.handler.RpcServiceHandler,setEs,(Ljava/util/concurrent/ExecutorService;)V,2,2,100.0%,"public void setEs(ExecutorService es) {
+        this.es = es;
+    }",60-62,0.83123904,0.8072542,0.8072542
+com.baidu.jprotobuf.pbrpc.data.RpcResponseMeta,setErrorText,(Ljava/lang/String;)V,2,2,100.0%,"public void setErrorText(String errorText) {
+        this.errorText = errorText;
+    }",98-100,0.80896354,0.8019254,0.8019254
+com.baidu.jprotobuf.pbrpc.data.RpcResponseMeta,getErrorText,()Ljava/lang/String;,1,1,100.0%,"public String getErrorText() {
+        return errorText;
+    }",89-91,0.8212284,0.79423285,0.79423285
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,attachment,([B)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,2,2,100.0%,"public RpcDataPackage attachment(byte[] attachment) {
+        setAttachment(attachment);
+        return this;
+    }",314-317,0.82452977,0.79320836,0.79320836
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setLogId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setLogId(Long logId) {
+        this.logId = logId;
+    }",128-130,0.7883012,0.7816758,0.7816758
+com.baidu.jprotobuf.pbrpc.data.RpcResponseMeta,setErrorCode,(Ljava/lang/Integer;)V,2,2,100.0%,"public void setErrorCode(Integer errorCode) {
+        this.errorCode = errorCode;
+    }",80-82,0.7826301,0.7789104,0.7789104
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,data,([B)Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;,2,2,100.0%,"public RpcDataPackage data(byte[] data) {
+        setData(data);
+        return this;
+    }",303-306,0.8127053,0.77829826,0.77829826
+com.baidu.jprotobuf.pbrpc.data.ChunkInfo,setStreamId,(Ljava/lang/Long;)V,2,2,100.0%,"public void setStreamId(Long streamId) {
+        this.streamId = streamId;
+    }",59-61,0.76522106,0.7573039,0.7573039
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,setMessageSize,(I)V,2,2,100.0%,"public void setMessageSize(int messageSize) {
+        this.messageSize = messageSize;
+    }",102-104,0.73278534,0.72903955,0.72903955
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setServiceName,(Ljava/lang/String;)V,2,2,100.0%,"public void setServiceName(String serviceName) {
+        this.serviceName = serviceName;
+    }",92-94,0.7209208,0.7152088,0.7152088
+com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy,decodeRpcResult,(Lcom/baidu/jprotobuf/pbrpc/data/RpcDataPackage;[Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Lcom/baidu/jprotobuf/pbrpc/client/RpcMethodInfo;)Ljava/lang/Object;,11,21,52.4%,"private Object decodeRpcResult(RpcDataPackage message, Object[] args, String serviceName, String methodName,
+                                   RpcMethodInfo rpcMethodInfo) throws Exception {
+        RpcResponseMeta response = message.getRpcMeta().getResponse();
+        if (response != null) {
+            Integer errorCode = response.getErrorCode();
+            if (!ErrorCodes.isSuccess(errorCode)) {
+                if (exceptionHandler != null) {
+
+                    RpcErrorMessage rpcErrorMessage = new RpcErrorMessage(errorCode, response.getErrorText());
+                    Exception exception = exceptionHandler.handleException(rpcErrorMessage);
+                    if (exception != null) {
+                        throw exception;
+                    }
+
+                } else {
+                    String error = message.getRpcMeta().getResponse().getErrorText();
+                    throw new ErrorDataException(""A error occurred: errorCode="" + errorCode + "" errorMessage:"" + error,
+                            errorCode);
+                }
+
+            }
+        }
+
+        byte[] attachment = message.getAttachment();
+        ClientAttachmentHandler attachmentHandler = rpcMethodInfo.getClientAttachmentHandler();
+        if (attachment != null && attachmentHandler != null) {
+            attachmentHandler.handleResponse(attachment, serviceName, methodName, args);
+        }
+
+        // handle response data
+        byte[] data = message.getData();
+        if (data == null) {
+            return null;
+        }
+
+        return rpcMethodInfo.outputDecode(data);
+    }",673-709,0.6615999,0.70267814,0.70267814
+com.baidu.jprotobuf.pbrpc.data.RpcHeadMeta,setMetaSize,(I)V,2,2,100.0%,"public void setMetaSize(int metaSize) {
+        this.metaSize = metaSize;
+    }",120-122,0.70483834,0.7009191,0.7009191
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getMethodName,()Ljava/lang/String;,1,1,100.0%,"public String getMethodName() {
+        return methodName;
+    }",101-103,0.7076992,0.67810637,0.67810637
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,getServiceName,()Ljava/lang/String;,1,1,100.0%,"public String getServiceName() {
+        return serviceName;
+    }",83-85,0.6194203,0.589537,0.589537
+com.baidu.jprotobuf.pbrpc.data.RpcDataPackage,methodName,()Ljava/lang/String;,2,2,100.0%,"public String methodName() {
+        RpcRequestMeta request = initRequest();
+        return request.getMethodName();
+    }",280-283,0.5862792,0.5424982,0.5424982
+com.baidu.jprotobuf.pbrpc.data.RpcRequestMeta,setMethodName,(Ljava/lang/String;)V,2,2,100.0%,"public void setMethodName(String methodName) {
+        this.methodName = methodName;
+    }",110-112,0.50110495,0.50055647,0.50055647
+com.baidu.jprotobuf.pbrpc.server.RpcServiceRegistry,getMethodSignature,(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;,2,2,100.0%,"private String getMethodSignature(String serviceName, String method) {
+        String methodSignature = ServiceSignatureUtils.makeSignature(serviceName, method);
+        return methodSignature;
+    }",287-290,0.49154672,0.47487396,0.47487396
+com.baidu.jprotobuf.pbrpc.transport.RpcClientCallState,setChannel,(Lio/netty/channel/Channel;)V,2,2,100.0%,"public void setChannel(Channel channel) {
+        this.channel = channel;
+    }",44-46,0.4110656,0.38508955,0.38508955

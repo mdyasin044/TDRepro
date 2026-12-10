@@ -1,0 +1,4 @@
+Failure
+"[ERROR] userChannelTest(org.platformlambda.automation.tests.WebSocketTests)  Time elapsed: 5.052 s  <<< ERROR!
+java.util.concurrent.TimeoutException: async.http.request timeout for 5000 ms
+	at org.platformlambda.automation.tests.WebSocketTests.userChannelTest(WebSocketTests.java:78)"

@@ -1,0 +1,17 @@
+task  0  g01.csv                jdereg/java-util                              ids: 1
+task  1  g02.csv                jdereg/json-io                                ids: 2
+task  2  g03.csv                ktuukkan/marine-api                           ids: 5
+task  3  g04.csv                cescoffier/vertx-completable-future           ids: 13 14 15 16 17
+task  4  g05.csv                davidmoten/rxjava2-extras                     ids: 18 19
+task  5  g06.csv                javadev/underscore-java                       ids: 21
+task  6  g07.csv                EsotericSoftware/kryonet                      ids: 22
+task  7  g08.csv                c2mon/c2mon                                   ids: 1004
+task  8  g09.csv                oracle/oci-java-sdk                           ids: 1005
+task  9  g10.csv                pippo-java/pippo                              ids: 1006
+task 10  g11.csv                wro4j/wro4j                                   ids: 1007
+task 11  g12.csv                zalando/riptide                               ids: 1008
+task 12  g13.csv                apache/commons-lang                           ids: 1015 1016
+task 13  g14.csv                apache/dubbo                                  ids: 1002
+task 14  g15.csv                Accenture/mercury                             ids: 1001
+task 15  g16.csv                baidu/Jprotobuf-rpc-socket                    ids: 1003
+task 16  g17a.csv + g17b.csv    rrd4j/rrd4j (37c76d7 JDK11, then 5e0c9c7 JDK8) ids: 6 7 8 9 | 10 11 12

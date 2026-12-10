@@ -1,0 +1,9 @@
+Failure
+"[ERROR] com.esotericsoftware.kryonet.BufferTest.testManyLargeMessages -- Time elapsed: 9.745 s <<< ERROR!
+java.net.SocketTimeoutException: 
+Connected, but timed out during TCP registration.
+Note: Client#update must be called in a separate thread during connect.
+	at com.esotericsoftware.kryonet.Client.connect(Client.java:186)
+	at com.esotericsoftware.kryonet.Client.connect(Client.java:129)
+	at com.esotericsoftware.kryonet.BufferTest.testManyLargeMessages(BufferTest.java:65)
+	... (21 test-framework frames trimmed)"

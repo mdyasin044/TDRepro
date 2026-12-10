@@ -1,0 +1,6 @@
+Failure
+"[ERROR] net.sf.marineapi.nmea.io.SentenceReaderTest.testStartAndStop -- Time elapsed: 0.527 s <<< FAILURE!
+java.lang.AssertionError
+	... (4 test-framework frames trimmed)
+	at net.sf.marineapi.nmea.io.SentenceReaderTest.testStartAndStop(SentenceReaderTest.java:141)
+	... (1 test-framework frames trimmed)"

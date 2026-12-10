@@ -1,0 +1,143 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+ro.isdc.wro.extensions.processor.support.sass.RubySassEngine$1,initialize,()Ljavax/script/ScriptEngine;,4,6,66.7%,"@Override
+    protected ScriptEngine initialize() {
+      try {
+        //use global initializer to avoid initialization failure in multi-threaded environment.
+        synchronized (GLOBAL_LOCK) {
+          final ScriptEngine rubyEngine = new ScriptEngineManager().getEngineByName(""jruby"");
+          rubyEngine.eval(""0"").toString();
+          return rubyEngine;
+        }
+      } catch (final ScriptException e) {
+        throw new WroRuntimeException(e.getMessage(), e);
+      }
+    }",38-50,0.9971103,0.99448246,0.99448246
+ro.isdc.wro.extensions.processor.support.sass.RubySassEngine,buildUpdateScript,(Ljava/lang/String;)Ljava/lang/String;,22,24,91.7%,"private String buildUpdateScript(final String content) {
+    notNull(content);
+    final StringWriter raw = new StringWriter();
+    final PrintWriter script = new PrintWriter(raw);
+    final StringBuilder sb = new StringBuilder();
+    final StringBuilder cb = new StringBuilder();
+    sb.append("":syntax => :scss"");
+
+    for (final String require : requires) {
+      script.println(""  require '"" + require + ""'                                   "");
+    }
+    final int BACKSLASH = 0x5c;
+    for (int i = 0; i < content.length(); i++) {
+      final int code = content.codePointAt(i);
+      if (code < 0x80) {
+        // We leave only ASCII unchanged.
+        if (code == BACKSLASH) {
+          // escape backslash
+          cb.append(""\\"");
+        }
+        cb.append(content.charAt(i));
+      } else {
+        // Non-ASCII String may cause invalid multibyte char (US-ASCII) error with Ruby 1.9
+        // because Ruby 1.9 expects you to use ASCII characters in your source code.
+        // Instead we use Unicode code point representation which is usable with
+        // Ruby 1.9 and later. Inspired from
+        // http://www.stefanwille.com/2010/08/ruby-on-rails-fix-for-invalid-multibyte-char-us-ascii/
+        cb.append(String.format(""\\u%04x"", code));
+      }
+    }
+    final String scriptAsString = String.format(""result = Sass::Engine.new(\""%s\"", {%s}).render"",
+        cb.toString().replace(""\"""", ""\\\"""").replace(""#"", ""\\#""), // escape "", #
+        sb.toString());
+    LOG.debug(""scriptAsString: {}"", scriptAsString);
+    script.println(scriptAsString);
+    script.flush();
+    return raw.toString();
+  }",98-135,0.9978268,0.98938656,0.98938656
+ro.isdc.wro.extensions.processor.support.sass.RubySassEngine,process,(Ljava/lang/String;)Ljava/lang/String;,3,6,50.0%,"public String process(final String content) {
+    if (isEmpty(content)) {
+      return StringUtils.EMPTY;
+    }
+    try {
+      synchronized(this) {
+        return engineInitializer.get().eval(buildUpdateScript(content)).toString();
+      }
+    } catch (final ScriptException e) {
+      throw new WroRuntimeException(e.getMessage(), e);
+    }
+  }",85-96,0.99362564,0.9810155,0.9810155
+ro.isdc.wro.extensions.processor.css.RubySassCssProcessor,process,(Lro/isdc/wro/model/resource/Resource;Ljava/io/Reader;Ljava/io/Writer;)V,7,11,63.6%,"@Override
+  public void process(final Resource resource, final Reader reader, final Writer writer)
+      throws IOException {
+    final String content = IOUtils.toString(reader);
+    final RubySassEngine engine = enginePool.getObject();
+    try {
+      writer.write(engine.process(content));
+    } catch (final WroRuntimeException e) {
+      onException(e);
+      final String resourceUri = resource == null ? StringUtils.EMPTY : ""["" + resource.getUri() + ""]"";
+      LOG.warn(""Exception while applying "" + getClass().getSimpleName() + "" processor on the "" + resourceUri
+          + "" resource, no processing applied..."", e);
+    } finally {
+      reader.close();
+      writer.close();
+      enginePool.returnObject(engine);
+    }
+  }",50-67,0.98777705,0.97125804,0.97125804
+ro.isdc.wro.extensions.processor.css.RubySassCssProcessor,process,(Ljava/io/Reader;Ljava/io/Writer;)V,2,2,100.0%,"@Override
+  public void process(final Resource resource, final Reader reader, final Writer writer)
+      throws IOException {
+    final String content = IOUtils.toString(reader);
+    final RubySassEngine engine = enginePool.getObject();
+    try {
+      writer.write(engine.process(content));
+    } catch (final WroRuntimeException e) {
+      onException(e);
+      final String resourceUri = resource == null ? StringUtils.EMPTY : ""["" + resource.getUri() + ""]"";
+      LOG.warn(""Exception while applying "" + getClass().getSimpleName() + "" processor on the "" + resourceUri
+          + "" resource, no processing applied..."", e);
+    } finally {
+      reader.close();
+      writer.close();
+      enginePool.returnObject(engine);
+    }
+  }",50-67,0.98777705,0.97125804,0.97125804
+ro.isdc.wro.util.LazyInitializer,get,()Ljava/lang/Object;,8,8,100.0%,"public final T get() {
+    // use a temporary variable to reduce the number of reads of the volatile field
+    T result = object;
+
+    if (result == null) {
+      synchronized (this) {
+        result = object;
+        if (result == null) {
+          object = result = initialize();
+        }
+      }
+    }
+    return result;
+  }",25-38,0.9732386,0.9540214,0.9540214
+ro.isdc.wro.extensions.processor.css.RubySassCssProcessor,newEngine,()Lro/isdc/wro/extensions/processor/support/sass/RubySassEngine;,1,1,100.0%,"protected RubySassEngine newEngine() {
+    return new RubySassEngine();
+  }",79-81,0.9479214,0.9300008,0.9300008
+ro.isdc.wro.extensions.processor.support.ObjectPoolHelper,returnObject,(Ljava/lang/Object;)V,4,6,66.7%,"public void returnObject(final T engine) {
+    notNull(engine);
+    try {
+      objectPool.returnObject(engine);
+    } catch (final Exception e) {
+      // should never happen
+      throw new RuntimeException(""Cannot get object from the pool"", e);
+    }
+  }",88-96,0.950483,0.9284101,0.9284101
+ro.isdc.wro.extensions.processor.support.ObjectPoolHelper$1,makeObject,()Ljava/lang/Object;,1,1,100.0%,"@Override
+      public T makeObject()
+        throws Exception {
+        return objectFactory.create();
+      }",55-59,0.9547694,0.92555684,0.92555684
+ro.isdc.wro.extensions.processor.support.ObjectPoolHelper,getObject,()Ljava/lang/Object;,1,3,33.3%,"public T getObject() {
+    try {
+      return objectPool.borrowObject();
+    } catch (final Exception e) {
+      // should never happen
+      throw new RuntimeException(""Cannot get object from the pool"", e);
+    }
+  }",78-85,0.9407007,0.91404665,0.91404665
+ro.isdc.wro.extensions.processor.css.RubySassCssProcessor$1,create,()Lro/isdc/wro/extensions/processor/support/sass/RubySassEngine;,1,1,100.0%,"@Override
+      public RubySassEngine create() {
+        return newEngine();
+      }",43-46,0.9352162,0.90299624,0.90299624

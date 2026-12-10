@@ -1,0 +1,11 @@
+Failure
+"[ERROR] com.baidu.jprotobuf.pbrpc.TrunkEchoServiceTest.testGzip -- Time elapsed: 43.62 s <<< ERROR!
+java.lang.reflect.UndeclaredThrowableException
+	at com.sun.proxy.$Proxy16.echoGzip(Unknown Source)
+	at com.baidu.jprotobuf.pbrpc.EchoServiceTest.testGzip(EchoServiceTest.java:121)
+	... (30 test-framework frames trimmed)
+Caused by: com.baidu.jprotobuf.pbrpc.ErrorDataException: A error occurred: errorCode=62 errorMessage:method request time out, please check 'onceTalkTimeout' property. current value is:1500(MILLISECONDS) correlationId:1 timeout with bound channel =>[id: 0xfa6085fe, L:/127.0.0.1:61254 - R:0.0.0.0/0.0.0.0:1031]
+	at com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy.decodeRpcResult(ProtobufRpcProxy.java:690)
+	at com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy.doWaitCallback(ProtobufRpcProxy.java:660)
+	at com.baidu.jprotobuf.pbrpc.client.ProtobufRpcProxy.invoke(ProtobufRpcProxy.java:611)
+	... 32 more"

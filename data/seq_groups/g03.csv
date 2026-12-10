@@ -1,0 +1,2 @@
+id,slug,commit,module,test
+5,ktuukkan/marine-api,af0003847db9ba822f67d4f1dceb8de3fe63250a,.,net.sf.marineapi.nmea.io.SentenceReaderTest#testStartAndStop

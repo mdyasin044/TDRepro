@@ -1,0 +1,12 @@
+Class,Method,Descriptor,Lines Covered,Total Lines,Coverage %,Body,LineRange,sim_to_test,sim_to_log,combined_sim
+com.github.davidmoten.rx2.internal.observable.OnSubscribeCacheResetable,reset,()V,2,2,100.0%,"public void reset() {
+        refresh.set(true);
+    }",26-28,0.84113556,0.96205854,0.96205854
+com.github.davidmoten.rx2.observable.CachedObservable,reset,()Lcom/github/davidmoten/rx2/observable/CachedObservable;,2,2,100.0%,"public CachedObservable<T> reset() {
+        cache.reset();
+        return this;
+    }",20-23,0.62309366,0.8118593,0.8118593
+com.github.davidmoten.rx2.Observables$4,run,()V,2,2,100.0%,"@Override
+                    public void run() {
+                        cacheRef.get().reset();
+                    }",67-70,0.9472858,0.78422326,0.78422326

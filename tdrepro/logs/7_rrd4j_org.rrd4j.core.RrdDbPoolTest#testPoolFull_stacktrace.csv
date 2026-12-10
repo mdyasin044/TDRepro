@@ -1,0 +1,8 @@
+Failure
+"[ERROR] org.rrd4j.core.RrdDbPoolTest.testPoolFull -- Time elapsed: 2.033 s <<< ERROR!
+org.junit.runners.model.TestTimedOutException: test timed out after 2000 milliseconds
+	at java.base@11.0.33/java.lang.Object.wait(Native Method)
+	at java.base@11.0.33/java.lang.Thread.join(Thread.java:1300)
+	at java.base@11.0.33/java.lang.Thread.join(Thread.java:1375)
+	at app//org.rrd4j.core.RrdDbPoolTest.testPoolFull(RrdDbPoolTest.java:145)
+	... (12 test-framework frames trimmed)"

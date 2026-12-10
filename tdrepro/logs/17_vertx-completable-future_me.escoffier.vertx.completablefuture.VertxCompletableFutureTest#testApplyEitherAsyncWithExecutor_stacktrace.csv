@@ -1,0 +1,20 @@
+Failure
+"[ERROR] me.escoffier.vertx.completablefuture.VertxCompletableFutureTest.testApplyEitherAsyncWithExecutor -- Time elapsed: 2.584 s <<< FAILURE!
+java.lang.AssertionError: Expected different values vert.x-eventloop-thread-3 != vert.x-eventloop-thread-3
+	at io.vertx.ext.unit.impl.TestContextImpl.reportAssertionError(TestContextImpl.java:362)
+	at io.vertx.ext.unit.impl.TestContextImpl.assertNotEquals(TestContextImpl.java:286)
+	at io.vertx.ext.unit.impl.TestContextImpl.assertNotEquals(TestContextImpl.java:352)
+	at me.escoffier.vertx.completablefuture.VertxCompletableFutureTest.lambda$null$151(VertxCompletableFutureTest.java:1304)
+	at java.util.concurrent.CompletableFuture.uniWhenComplete(CompletableFuture.java:774)
+	at java.util.concurrent.CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:792)
+	at java.util.concurrent.CompletableFuture.whenComplete(CompletableFuture.java:2153)
+	at me.escoffier.vertx.completablefuture.VertxCompletableFuture.whenComplete(VertxCompletableFuture.java:710)
+	at me.escoffier.vertx.completablefuture.VertxCompletableFutureTest.lambda$testApplyEitherAsyncWithExecutor$152(VertxCompletableFutureTest.java:1301)
+	at io.vertx.core.impl.ContextImpl.executeTask(ContextImpl.java:320)
+	at io.vertx.core.impl.EventLoopContext.lambda$executeAsync$0(EventLoopContext.java:38)
+	at io.netty.util.concurrent.AbstractEventExecutor.safeExecute(AbstractEventExecutor.java:163)
+	at io.netty.util.concurrent.SingleThreadEventExecutor.runAllTasks(SingleThreadEventExecutor.java:404)
+	at io.netty.channel.nio.NioEventLoop.run(NioEventLoop.java:462)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:897)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	... (1 test-framework frames trimmed)"
