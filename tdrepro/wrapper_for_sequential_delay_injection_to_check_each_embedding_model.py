@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 from modify_java_file import inject_sleep_before_line
+from method_body_lines import get_method_body_lines  # first line of the method body
 import re
 import time
 import sys
@@ -88,9 +89,10 @@ run_id = 0
 input_csv=sys.argv[1] #"../data/all_82_tests.csv"
 #input_csv="../data/l.csv"
 #input_csv="l"
+emb_suffix = sys.argv[2] if len(sys.argv) > 2 else ""  # e.g. "_37c76d7"
 model_name = "gpt2" #"llama" #"tf-idf"#"gpt2"
 #cosine_weight = sys.argv[2] #70_30
-output_csv = "results/sequential_delay_injection_result_in_all_methods_ranked_by_"+model_name+"_embedding.csv"
+output_csv = "results/sequential_delay_injection_result_in_all_methods_ranked_by_"+model_name+"_embedding" + os.environ.get("SEQ_TAG", "") + ".csv"
 
 def run_once(run_id, class_path_list, line_number, method_name, descriptor, code_line, slug, module, test, retry_count, idx, tmp=2):
     print("***code_line=", code_line)
@@ -158,14 +160,15 @@ with open(input_csv, newline='') as inf:
         print(failure_log_csv)
         method_count = 0
         test_with_dot = test.replace("#", ".")
-        csv_file = "metadata/embedings/" + test_with_dot +"_"+model_name+ "_embeddings.csv"
+        csv_file = "metadata/embedings/" + test_with_dot + emb_suffix + "_"+model_name+ "_embeddings.csv"
         failure_detected = 0 
+        reproduced = False
         # Open and read the CSV data
         with open(csv_file, newline='') as f:  #ranked_method_list
             reader = csv.DictReader(f)
             #for row in reader:
             for ranked_meth_id, ranked_meth in enumerate(reader):
-                if method_count > 10:
+                if method_count >= 10:  # top-10 only
                     continue
                 method_count +=1
                 class_name = ranked_meth['Class']
@@ -206,7 +209,11 @@ with open(input_csv, newline='') as inf:
 
                         # Iterate through each line inside the method body (exclude signature and closing brace)
                         #for line_no in range(start_line + 1, end_line):
-                        for idx, line_no in enumerate(range(start_line + 2, end_line)):
+                        body_lines = get_method_body_lines(java_file_path, start_line, end_line)
+                        body_range = range(*body_lines) if body_lines else range(0)  # first body line .. before closing brace
+                        print('LineRange', line_range, '-> body lines', list(body_range))
+                        #for idx, line_no in enumerate(range(start_line + 2, end_line)):  # old: skipped the first line when there was no annotation
+                        for idx, line_no in enumerate(body_range):
                             print("line_no=", line_no)
                             failure_count = 0
                             iteration_count += 1
@@ -256,6 +263,7 @@ with open(input_csv, newline='') as inf:
                                             failure_happened_but_log_matched = False
                                         #Call to the GPT that log does not match, so find a different location
                                     if failure_count >= 3:
+                                        reproduced = True
                                         before, after = test_with_dot.rsplit('.', 1)
                                         test_with_hash = f"{before}#{after}"
                                         print(f"Failure found in {failure_count}/5 runs.")
@@ -269,7 +277,7 @@ with open(input_csv, newline='') as inf:
                                         print("Only {failure_count}/5 runs failed. Not considering as valid failure.")
                     if failure_count >=3:
                         break
-        if failure_count == 0: #not reproduced
+        if not reproduced: #not reproduced
             total_time_seconds = time.time() - start_time
             save_result(output_csv, slug, module, test, "no_test_failure", "NA", "NA", "NA", "NA", "NA", total_time_seconds, iteration_count, failure_detected)
             print("I AM HERE", output_csv, slug, module, test, "no_test_failure", "NA", "NA", "NA", "NA", "NA", total_time_seconds, iteration_count, failure_detected)
